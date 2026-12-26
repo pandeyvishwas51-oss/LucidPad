@@ -9,7 +9,11 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
     var changed: () -> Void = {}, failed: (ActionKind, String) -> Void = { _, _ in }, saved: (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
     var folder = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("Recordings")
     /// The check records only a corner of the screen, without sound.
+    #if STRESS
     var only: [String]?
+    #else
+    private let only: [String]? = nil
+    #endif
     var screenOn: Bool { movie != nil && !stopping }
     var voiceOn: Bool { voice != nil }
     var active: Bool { screenOn || voiceOn }

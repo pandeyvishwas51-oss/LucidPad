@@ -213,6 +213,7 @@ enum LiveCheck {
         func after(_ t: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
         if CommandLine.arguments.contains("--entrance") { after(1) { d.engine.preview(); after(0.03) { log("entrance \(d.hud.window?.windowNumber ?? 0)") }; after(3) { NSApp.terminate(nil) } }; return }
         // Records a small corner of the screen for three seconds, without sound, and makes a voice file without listening.
+        #if STRESS       // never in the app people download: another program could start it and borrow the screen permission
         if CommandLine.arguments.contains("--recordcheck"), let home = ProcessInfo.processInfo.environment["MACROPAD_HOME"] {
             let r = Recorder.shared; r.folder = URL(fileURLWithPath: home).appendingPathComponent("Recordings"); r.only = ["-R0,0,200,120"]; r.saved = { log("saved \($0.path)") }; r.failed = { log("failed \($1)") }
             if let u = try? r.file("Voice", "m4a"), let v = try? AVAudioRecorder(url: u, settings: Recorder.speech) { log("voice file can be made: \(v.format.sampleRate) Hz"); v.deleteRecording() } else { log("voice FAILED") }
@@ -220,6 +221,7 @@ enum LiveCheck {
                 after(8) { log("again \(r.toggle(.recordScreen) == nil)"); after(3) { log("quitting while it records"); NSApp.terminate(nil) } } }
             return
         }
+        #endif
         // Leaves the pad open and untouched, to measure what that costs.
         if CommandLine.arguments.contains("--glowquiet") { let h = d.engine.hud; h.layout = d.store.config.layout; h.sizes = d.store.config.sizes; after(1) { h.holding = true; h.state = .map }; after(16) { NSApp.terminate(nil) }; return }
         // Plays every look of the glowing pad in its real window. Only the picture moves: no level is set and nothing runs.
