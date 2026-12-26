@@ -21,7 +21,9 @@ final class TouchSource {
     var changed: () -> Void = {}
     /// Live fingers for the settings picture and the check page. Off unless one of them is open.
     var watching: Bool { get { lock.withLock { looking } } set { lock.withLock { looking = newValue } } }
-    private var looking = false
+    private var looking = false, two = false
+    /// Two fingers count too, so an edge can be scrolled the way everything else is.
+    var pairs: Bool { get { lock.withLock { two } } set { lock.withLock { two = newValue } } }
     var watcher: ([Finger], CGSize) -> Void = { _, _ in }
     var frames: Int { lock.withLock { count } }
     private var count = 0
@@ -106,7 +108,7 @@ final class TouchSource {
     /// Far more contacts than two hands have. Anything above this is not a real count.
     private static let most = 32
     func frame(_ dev: Device, _ data: UnsafeMutableRawPointer?, _ n: Int) {
-        lock.lock(); count += 1; guard var s = states[dev] else { lock.unlock(); return }; lock.unlock()
+        lock.lock(); count += 1; let most = two ? 2 : 1; guard var s = states[dev] else { lock.unlock(); return }; lock.unlock()
         var fingers: [Finger] = []
         if let data, n > 0 { for i in 0..<min(n, Self.most) {
             let p = data + i * 96, state = p.load(fromByteOffset: 20, as: Int32.self); guard state == 3 || state == 4 else { continue }   // touching, not hovering or lifting
@@ -117,7 +119,7 @@ final class TouchSource {
         var event: TouchEvent?
         if fingers.isEmpty { if s.live { event = .ended }; s.live = false; s.down = false }
         // Two fingers landing together are a macOS tap or swipe, never the pad.
-        else if !s.down { s.down = true; if fingers.count == 1, awake() { s.live = true; event = .began(fingers[0], size: s.size) } }
+        else if !s.down { s.down = true; if fingers.count <= most, awake() { s.live = true; event = .began(fingers[0], size: s.size) } }
         else if s.live { if awake() { event = .moved(fingers) } else { s.live = false; event = .cancelled } }
         // If the list was rebuilt in the meantime, this frame belongs to the past.
         lock.lock(); guard states[dev]?.born == s.born else { lock.unlock(); return }

@@ -1,0 +1,17 @@
+# LucidPad
+
+> LucidPad is a free, open-source Mac app (MIT) that turns the MacBook trackpad into a control pad. Tap the right Command key once and a glowing pad opens under the notch. It needs macOS 15 or later and Apple silicon.
+
+- Slide the right edge for volume and the left edge for brightness, or slide two fingers on either half.
+- Tap the top row to record the screen or voice, take a screenshot, play or pause, mute, or open an app.
+- Draw a circle for Mission Control. Users can teach it their own shapes.
+- It never goes online. It has no account and no analytics.
+- It isn't notarized by Apple and isn't on the App Store, because it reads finger positions through a private macOS framework.
+- It is a changed version of Macropad by Irfan Abdul Hameed.
+
+## Links
+
+- [Website](https://pandeyvishwas51-oss.github.io/LucidPad/)
+- [Source code](https://github.com/pandeyvishwas51-oss/LucidPad)
+- [Download](https://github.com/pandeyvishwas51-oss/LucidPad/releases/latest/download/LucidPad.dmg)
+- [Privacy](https://github.com/pandeyvishwas51-oss/LucidPad/blob/main/PRIVACY.md)

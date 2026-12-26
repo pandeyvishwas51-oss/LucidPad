@@ -13,7 +13,7 @@ struct PracticePad: View {
         ZStack {
             RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.03))
             if let l { PadPicture(layout: l, sizes: store.config.sizes, size: size, scale: scale, shapes: store.config.shapes, lit: nil, selected: glow, fingers: at.map { [$0] } ?? [], trail: trail) } else { Text("The pad is off in this app").foregroundStyle(.secondary) }
-            RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(at == nil ? Color.primary.opacity(0.14) : Color.accentColor)
+            RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(at == nil ? Color.primary.opacity(0.14) : Color.brand)
         }
         .frame(width: size.width * scale, height: size.height * scale).contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0).updating($touching) { _, t, _ in t = true }.onChanged { v in
@@ -48,14 +48,14 @@ struct PracticePage: View {
             Note(text: "Volume, brightness and Mission Control really happen. Shortcuts are only shown here, because they would land in this window.")
         }.onDisappear { model.engine.pretend = nil }
     }
-    private func tip(_ s: String, _ t: String, _ d: String) -> some View { HStack(alignment: .firstTextBaseline, spacing: 10) { Image(systemName: s).frame(width: 20).foregroundStyle(Color.accentColor).accessibilityHidden(true); Text(t).fontWeight(.medium); Text(d).foregroundStyle(.secondary) }.font(.system(size: 12.5)) }
+    private func tip(_ s: String, _ t: String, _ d: String) -> some View { HStack(alignment: .firstTextBaseline, spacing: 10) { Image(systemName: s).frame(width: 20).foregroundStyle(Color.brand).accessibilityHidden(true); Text(t).fontWeight(.medium); Text(d).foregroundStyle(.secondary) }.font(.system(size: 12.5)) }
 }
 
 /// What just happened, in words. It changes with every movement, so it is drawn by itself.
 struct LatestLine: View {
     @ObservedObject var latest: Moment<(n: Int, what: Outcome)?>
     var body: some View {
-        HStack(spacing: 8) { Image(systemName: line.0).foregroundStyle(line.2 ? Color.accentColor : Color.secondary).frame(width: 18); Text(line.1).foregroundStyle(line.2 ? Color.primary : Color.secondary) }.font(.system(size: 13, weight: .medium)).frame(height: 20).accessibilityElement(children: .combine)
+        HStack(spacing: 8) { Image(systemName: line.0).foregroundStyle(line.2 ? Color.brand : Color.secondary).frame(width: 18); Text(line.1).foregroundStyle(line.2 ? Color.primary : Color.secondary) }.font(.system(size: 13, weight: .medium)).frame(height: 20).accessibilityElement(children: .combine)
     }
     private var line: (String, String, Bool) {
         switch latest.now?.what {
@@ -77,7 +77,7 @@ struct LatestLine: View {
 enum Mark: Equatable {
     case waiting, running(String), passed(String), failed(String), skipped
     var symbol: String { switch self { case .waiting: return "circle"; case .running: return "ellipsis.circle"; case .passed: return "checkmark.circle.fill"; case .failed: return "xmark.circle.fill"; case .skipped: return "minus.circle" } }
-    var color: Color { switch self { case .passed: return .green; case .failed: return .red; case .running: return .accentColor; default: return .secondary } }
+    var color: Color { switch self { case .passed: return .green; case .failed: return .red; case .running: return .brand; default: return .secondary } }
     var text: String? { switch self { case .running(let s), .passed(let s), .failed(let s): return s; case .skipped: return "Skipped"; case .waiting: return nil } }
     var word: String { switch self { case .waiting: return "not done"; case .running: return "not finished"; case .passed: return "PASS"; case .failed: return "FAIL"; case .skipped: return "skipped" } }
 }
@@ -190,14 +190,14 @@ struct CheckPage: View {
     private func group(_ title: String, _ tests: [Test], _ on: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.system(size: 13, weight: .semibold))
-            VStack(spacing: 0) { ForEach(tests) { t in if t != tests.first { Divider().padding(.leading, 40) }; row(t, on) } }.background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(spacing: 0) { ForEach(tests) { t in if t != tests.first { Divider().padding(.leading, 40) }; row(t, on) } }.background(Color.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
     }
     private func row(_ t: Test, _ on: Bool) -> some View {
         let m = run.mark(t); var running = false; if case .running = m { running = true }
         return HStack(spacing: 12) {
             Image(systemName: m.symbol).font(.system(size: 16)).foregroundStyle(m.color).frame(width: 18).contentTransition(.opacity)
-            VStack(alignment: .leading, spacing: 2) { Text(t.title).font(.system(size: 13, weight: .medium)); Text(m.text ?? t.help(store.config.key.title)).font(.system(size: 11.5)).foregroundStyle(running ? Color.accentColor : .secondary).fixedSize(horizontal: false, vertical: true) }
+            VStack(alignment: .leading, spacing: 2) { Text(t.title).font(.system(size: 13, weight: .medium)); Text(m.text ?? t.help(store.config.key.title)).font(.system(size: 11.5)).foregroundStyle(running ? Color.brand : .secondary).fixedSize(horizontal: false, vertical: true) }
             Spacer(minLength: 10)
             if let q = t.question { if m == .waiting { Button(q.yes) { run.set(t, q.passOnYes ? .passed("Yes") : .failed("Something was clicked")) }.buttonStyle(SmallButtonStyle()); Button(q.no) { run.set(t, q.passOnYes ? .failed("No") : .passed("Nothing was clicked")) }.buttonStyle(SmallButtonStyle()) } else { Button("Ask again") { run.set(t, .waiting) }.buttonStyle(SmallButtonStyle()) } }
             else if running { Button("Stop") { run.cancel() }.buttonStyle(SmallButtonStyle()) } else { Button(m == .waiting ? "Start" : "Again") { run.start(t) }.buttonStyle(SmallButtonStyle()).disabled(run.busy) }

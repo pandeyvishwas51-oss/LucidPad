@@ -5,18 +5,18 @@ import SwiftUI
 /// One glass element that changes shape for every state.
 struct HUDView: View {
     @ObservedObject var hud: HUDModel; @ObservedObject var store: Store
-    var top = false
+    var top = false, plan: NotchPlan?
     var act: (Tap) -> Void = { _ in }, hovering: (Bool) -> Void = { _ in }, measured: (CGSize) -> Void = { _ in }
     enum Tap { case teach(PadShape), newShape, permission }
     /// The window opens empty, then the card arrives in it. Otherwise the card would simply be there, without its entrance.
     @State private var ready = Kit.flat
     private var k: CGFloat { store.config.size.scale }
-    var body: some View {
+    var body: some View { if let plan, hud.state.glows { GlowPad(hud: hud, plan: plan) } else { cards } }
+    private var cards: some View {
         VStack(spacing: 0) {
             if !top { Spacer(minLength: 0) }
             if hud.state != .hidden, ready {
-                ZStack { content.transition(.opacity) }
-                    .surface(radius)
+                card
                     .background(GeometryReader { g in Color.clear.onAppear { measured(g.size) }.onChange(of: g.size) { _, s in measured(s) } })
                     .onHover(perform: hovering)
                     // With Reduce Motion the card is replaced in a fade instead of changing size.
@@ -29,6 +29,11 @@ struct HUDView: View {
     }
     private var radius: CGFloat { switch hud.state { case .map: return 22 * k; case .drawing, .unsure: return 20 * k; default: return 18 * k } }
 
+    @ViewBuilder private var card: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        if plan != nil { ZStack { content.transition(.opacity) }.background(Color(red: 0.03, green: 0.035, blue: 0.05), in: shape).overlay(shape.strokeBorder(.white.opacity(0.16))).environment(\.colorScheme, .dark) }
+        else { ZStack { content.transition(.opacity) }.surface(radius) }
+    }
     @ViewBuilder private var content: some View {
         switch hud.state {
         case .hidden: EmptyView()
@@ -55,14 +60,14 @@ struct HUDView: View {
                 HStack(spacing: 4 * k) { ForEach(hud.layout.buttons.indices, id: \.self) { i in
                     let a = hud.layout.buttons[i], on = i == chosen && !cancelling
                     VStack(spacing: 4 * k) { Image(systemName: a.icon).font(.system(size: 17 * k, weight: .medium)).frame(height: 20 * k); Text(a.label).font(.system(size: 10.5 * k, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8) }
-                        .frame(width: 74 * k, height: 54 * k).foregroundStyle(on ? Color.white : Color.primary).background(on ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 12 * k, style: .continuous))
+                        .frame(width: 74 * k, height: 54 * k).foregroundStyle(on ? Color.white : Color.primary).background(on ? Color.brand : .clear, in: RoundedRectangle(cornerRadius: 12 * k, style: .continuous))
                 } }.opacity(cancelling ? 0.35 : 1)
                 if cancelling { Text("Lift to cancel").font(.system(size: 12 * k, weight: .semibold)).padding(.bottom, 4 * k) }
             }.padding(7 * k)
         case .done(let name, let symbol): line(symbol, name)
         case .drawing: pad()
         case .matched(let s):
-            HStack(spacing: 12 * k) { ShapeThumb(points: s.samples.first ?? [], width: 2.4 * k).frame(width: 26 * k, height: 24 * k).foregroundStyle(Color.accentColor); Text(s.action.label).font(.system(size: 14 * k, weight: .semibold)).lineLimit(1) }.padding(.horizontal, 18 * k).frame(height: 50 * k)
+            HStack(spacing: 12 * k) { ShapeThumb(points: s.samples.first ?? [], width: 2.4 * k).frame(width: 26 * k, height: 24 * k).foregroundStyle(Color.brand); Text(s.action.label).font(.system(size: 14 * k, weight: .semibold)).lineLimit(1) }.padding(.horizontal, 18 * k).frame(height: 50 * k)
         case .unsure(let near, let second):
             VStack(spacing: 10 * k) {
                 pad(ghost: near?.samples.first ?? [])
@@ -94,7 +99,7 @@ struct HUDView: View {
         return ZStack {
             RoundedRectangle(cornerRadius: 10 * k, style: .continuous).fill(Color.primary.opacity(0.05))
             Path { $0.addLines(Recognizer.fit(ghost, over: hud.trail).map(place)) }.stroke(Color.primary.opacity(0.16), style: StrokeStyle(lineWidth: 10 * k, lineCap: .round, lineJoin: .round))
-            Path { $0.addLines(hud.trail.map(place)) }.stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4 * k, lineCap: .round, lineJoin: .round))
+            Path { $0.addLines(hud.trail.map(place)) }.stroke(Color.brand, style: StrokeStyle(lineWidth: 4 * k, lineCap: .round, lineJoin: .round))
         }.frame(width: w, height: h).clipShape(RoundedRectangle(cornerRadius: 10 * k, style: .continuous)).padding(hud.state == .drawing ? 8 * k : 0)
     }
 }
@@ -106,7 +111,7 @@ enum Words { /// "a Tick", "an Arrow".
 final class HUDController {
     static let margin: CGFloat = 24
     private let engine: Engine, act: (HUDView.Tap) -> Void
-    private var panel: NSPanel?, bag = Set<AnyCancellable>(), card = CGSize(width: 300, height: 50), top = false, anchor = NSPoint.zero, closing: DispatchWorkItem?, fitting: DispatchWorkItem?, fitted = false
+    private var panel: NSPanel?, bag = Set<AnyCancellable>(), card = CGSize(width: 300, height: 50), top = false, anchor = NSPoint.zero, plan: NotchPlan?, screen = NSRect.zero, glowed = false, closing: DispatchWorkItem?, fitting: DispatchWorkItem?, fitted = false
     var window: NSPanel? { panel }
     init(_ e: Engine, act: @escaping (HUDView.Tap) -> Void) {
         engine = e; self.act = act
@@ -119,11 +124,11 @@ final class HUDController {
         guard s != .hidden, engine.store.config.place != .off || problem else {
             // Once is enough. Starting the wait again at every level would keep the window up for as long as the finger moves.
             guard let panel else { return }; panel.ignoresMouseEvents = true; guard closing == nil else { return }
-            let w = DispatchWorkItem { [weak self] in panel.orderOut(nil); WindowHost.empty(panel, pressed: false); self?.panel = nil; self?.closing = nil }; closing = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.2 * Motion.pace, execute: w); return
+            let w = DispatchWorkItem { [weak self] in panel.orderOut(nil); WindowHost.empty(panel, pressed: false); self?.panel = nil; self?.closing = nil }; closing = w; DispatchQueue.main.asyncAfter(deadline: .now() + (plan != nil && glowed ? 0.34 : 0.2) * Motion.pace, execute: w); return
         }
         closing?.cancel(); closing = nil
         if panel == nil { open() }
-        fitting?.cancel(); fitting = nil; if fitted || panel?.frame.isEmpty != false { place(fit: false) }
+        fitting?.cancel(); fitting = nil; if fitted || panel?.frame.isEmpty != false || (plan != nil && glowed != s.glows) { place(fit: false) }
         panel?.orderFrontRegardless()
         // With buttons, the window shrinks to the card once the card has settled, so nothing around it is blocked.
         if s.hasButtons { let w = DispatchWorkItem { [weak self] in self?.place(fit: true) }; fitting = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.2 * Motion.pace, execute: w) }
@@ -140,11 +145,16 @@ final class HUDController {
         let m = NSEvent.mouseLocation, scr = NSScreen.screens.first { NSMouseInRect(m, $0.frame, false) } ?? NSScreen.main, v = scr?.visibleFrame ?? .zero, k = engine.store.config.size.scale, half = 200 * k
         if engine.store.config.place == .pointer { top = m.y + 300 * k > v.maxY; anchor = NSPoint(x: min(v.maxX - half, max(v.minX + half, m.x)), y: top ? m.y - 24 : m.y + 24) }
         else { top = false; anchor = NSPoint(x: v.midX, y: v.minY + 24) }
-        let host = NSHostingView(rootView: AnyView(HUDView(hud: engine.hud, store: engine.store, top: top, act: act, hovering: { [weak self] in if $0 { self?.engine.keepShowing() } else { self?.engine.dismissSoon() } }, measured: { [weak self] s in self?.card = s; if self?.fitted == true { self?.place(fit: true) } })))
+        plan = nil; screen = scr?.frame ?? .zero
+        // With the glow, everything hangs from the notch, or from the top of a screen without one.
+        if engine.store.config.glow, GlowLight.works { plan = NotchPlan(notch: NotchPlan.notch(of: scr), mm: engine.hud.pad, k: k); top = true; anchor = NSPoint(x: screen.midX, y: v.maxY - 10); p.level = NSWindow.Level(NSWindow.Level.statusBar.rawValue + 1) }
+        let host = NSHostingView(rootView: AnyView(HUDView(hud: engine.hud, store: engine.store, top: top, plan: plan, act: act, hovering: { [weak self] in if $0 { self?.engine.keepShowing() } else { self?.engine.dismissSoon() } }, measured: { [weak self] s in self?.card = s; if self?.fitted == true { self?.place(fit: true) } })))
         host.sizingOptions = []; p.contentView = host; panel = p; fitted = false
     }
     private func place(fit: Bool) {
         guard let panel else { return }; fitted = fit
+        glowed = engine.hud.state.glows
+        if let plan, glowed { let w = plan.window; panel.setFrame(NSRect(x: screen.midX - w.width / 2, y: screen.maxY - w.height, width: w.width, height: w.height), display: true); panel.ignoresMouseEvents = true; return }
         let m = Self.margin, k = engine.store.config.size.scale, n = max(3, CGFloat(engine.hud.layout.buttons.count))
         // While it only shows something, the window is roomy and ignores the mouse.
         let size = fit ? CGSize(width: card.width + m * 2, height: card.height + m * 2) : CGSize(width: max(460, n * 82) * k + m * 2, height: 320 * k + m * 2)

@@ -46,7 +46,7 @@ final class Runner {
             self?.recent.removeAll { $0 == a || $0.isTerminated }; self?.recent.insert(a, at: 0)
         }
     }
-    /// In practice, shortcuts are shown but not pressed: they would land in Macropad's own window.
+    /// In practice, shortcuts are shown but not pressed: they would land in LucidPad's own window.
     func run(_ a: PadAction, practice: Bool = false) -> Problem? {
         if a.kind.needsPermission && !practice && !allowed() { return .permission }
         if a.kind == .keys, a.combo == nil { return .reason("No shortcut set yet") }
@@ -60,6 +60,7 @@ final class Runner {
         case .missionControl: return dock("com.apple.expose.awake"); case .appWindows: return dock("com.apple.expose.front.awake"); case .showDesktop: return dock("com.apple.showdesktop.awake")
         case .lockScreen: guard let f = Kit.symbol(Self.frameworks + "login.framework/login", "SACLockScreenImmediate", (@convention(c) () -> Int32).self) else { return .reason("Not available on this macOS") }; _ = f()
         case .lastApp: let front = NSWorkspace.shared.frontmostApplication; guard let app = recent.first(where: { !$0.isTerminated && $0 != front }), let u = app.bundleURL else { return .reason("No other app used yet") }; NSWorkspace.shared.openApplication(at: u, configuration: .init())
+        case .recordScreen, .recordVoice: return Recorder.shared.toggle(a.kind)
         case .openApp: NSWorkspace.shared.open(URL(fileURLWithPath: a.value))
         case .openLink: guard let u = URL(string: a.value.contains("://") ? a.value : "https://" + a.value), u.host != nil || u.scheme != "https" else { return .reason("That isn't a link") }; NSWorkspace.shared.open(u)
         case .runShortcut: let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts"); p.arguments = ["run", a.value]; do { try p.run() } catch { return .reason("The Shortcut didn't start") }

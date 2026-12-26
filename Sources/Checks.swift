@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 
 /// Stands in for speakers and screens, so the checks never touch the real ones.
@@ -79,7 +80,7 @@ enum SelfTest {
 
         // Shapes
         func at(_ s: [CGPoint], _ c: CGPoint = CGPoint(x: 45, y: 15), _ k: Double = 36) -> [CGPoint] { Recognizer.resample(s).map { p(c.x + $0.x * k, c.y + $0.y * k) } }
-        let circle = at(PadShape.circle.map { p(($0.x + 1) / 2, ($0.y + 1) / 2) })
+        let circle = at(PadShape.circle.map { (q: CGPoint) -> CGPoint in p((Double(q.x) + 1) / 2, (Double(q.y) + 1) / 2) })
         for (i, s) in PadShape.starters.enumerated() where i > 0 { clear(); stroke(at(s.samples[0])); check(seen.first == .drew(store.config.shapes[i]), "\(s.name) is recognised", seen) }
         clear(); stroke(circle); check(log == ["missionControl"], "a circle opens Mission Control", log); clear(); stroke(circle.reversed()); check(log == ["missionControl"], "the other way round too", log)
         clear(); stroke(Array(circle[12...] + circle[..<12])); check(log == ["missionControl"], "and from any starting point", log)
@@ -144,13 +145,36 @@ enum SelfTest {
         check(good && !c.hold.holding && !c.busy, "it ends with a result and lets go", c.mark(.pointer)); c.start(.pointer); spin(0.3); check(c.mark(.pointer) == .failed("The mouse didn't move, so nothing was tested. Try again"), "a mouse that didn't move is no pass", c.mark(.pointer)); c.start(.pointer); spin(0.05); c.cancel(); check(!c.hold.holding && c.mark(.pointer) == .waiting, "Stop lets go at once")
         c.start(.key); fakeFlags = R; spin(0.6); fakeFlags = 0; spin(0.15); if case .passed = c.mark(.key) {} else { check(false, "the held key test passes", c.mark(.key)) }; c.start(.other); fakeFlags = R; spin(0.15); fakeKeys += 1; spin(0.15); check(c.mark(.other) == .passed("Noticed"), "the other key test passes", c.mark(.other))
         c.start(.reconnect); spin(0.25); m.connected = true; spin(0.25); check(c.mark(.reconnect) == .passed("It came back by itself"), "the reconnect test passes", c.mark(.reconnect)); m.connected = false
+        // The glowing pad: up while the key is held, lit under the finger, gone with the key
+        do { store.config = Config(); store.config.glow = true; e.useful = { true }; e.later = { _, w in w.perform() }; rest(); look(R); look(R, after: 0.5); check(e.hud.state == .map && e.hud.lit == nil, "the glowing pad opens", e.hud.state)
+            stroke(line(p(125, 20), p(125, 40)), .pad, lift: false); var level = false; if case .level = e.hud.state { level = true }; check(level && e.hud.lit == .side(.right) && e.hud.finger == p(125, 40) && e.hud.levels[.right] == levels.values[.volume], "the edge in use is lit and follows the finger", e.hud.state)
+            e.handle(.ended, from: .pad); check(e.hud.state == .map && e.hud.lit == nil && e.hud.finger == nil, "after a slide the glowing pad is back", e.hud.state); stroke([p(65, 78)], .pad); check(e.hud.state == .map, "and after a press", e.hud.state)
+            look(0); check(e.hud.state == .hidden, "letting go hides it", e.hud.state); look(R); look(R, after: 0.5); keys += 1; look(R); check(e.hud.state == .hidden, "a normal shortcut hides it", e.hud.state); rest() }
+        // One tap opens the pad and the next closes it. Two fingers scroll the edge on their side
+        do { let c = Config.fresh; check(c.glow && c.latch && !c.needsPermission && c.layout.buttons.contains { $0.kind == .recordScreen }, "a new Mac starts with the glowing pad") }
+        do { store.config = Config(); store.config.glow = true; store.config.latch = true; e.useful = { true }; e.later = { _, w in w.perform() }; levels.values = [.volume: 0.5, .brightness: 0.5]; rest(); look(R); look(0); check(e.locked && e.hud.state == .map && e.hud.holding, "one tap opens the pad", e.hud.state)
+            look(0, after: 30); check(e.locked && e.hud.state == .map, "and it stays open", e.hud.state)
+            func pair(_ a: CGPoint, _ b: CGPoint) { for i in 0...20 { let q = p(a.x + (b.x - a.x) * Double(i) / 20, a.y + (b.y - a.y) * Double(i) / 20), f = [Finger(id: 1, at: q), Finger(id: 2, at: p(q.x + 12, q.y))]; e.handle(i == 0 ? .began(f[0], size: size) : .moved(f), from: .pad) }; e.handle(.moved([Finger(id: 2, at: p(b.x + 12, b.y))]), from: .pad); e.handle(.ended, from: .pad) }
+            pair(p(85, 25), p(85, 45)); check(levels.values[.volume]! > 0.6 && levels.values[.brightness] == 0.5, "two fingers on the right scroll the volume", levels.values); let loud = levels.values[.volume]!
+            pair(p(35, 45), p(35, 25)); check(levels.values[.brightness]! < 0.4 && levels.values[.volume] == loud, "two on the left the brightness", levels.values); check(e.hud.state == .map && e.locked, "still open after both", e.hud.state)
+            stroke(line(p(90, 30), p(125, 32)) + line(p(125, 32), p(125, 50)), .pad); check(levels.values[.volume]! > loud, "one finger that slides into the edge uses it", levels.values)
+            log = []; stroke(PadShape.circle.map { p(65 + Double($0.x) * 18, 36 + Double($0.y) * 18) }, .pad); check(log == ["missionControl"] && !e.locked, "shapes still work, and the pad makes way", log)
+            rest(); look(R); look(0); stroke([p(65, 78)], .pad); check(e.locked, "play leaves it open"); look(R); look(0); check(!e.locked && e.hud.state == .hidden && !e.hud.holding, "the next tap closes it", e.hud.state)
+            look(R); keys += 1; look(R); look(0); check(!e.locked, "a shortcut with the key doesn't open it"); look(R); look(0); keys += 1; look(0); check(!e.locked && e.hud.state == .hidden, "typing closes it", e.hud.state)
+            look(R); look(R, after: 0.5); stroke(line(p(125, 20), p(125, 40)), .pad); look(0); check(!e.locked && e.hud.state == .hidden, "holding still works, and lets go", e.hud.state); rest() }
         print(failed == 0 ? "All \(passed) checks passed" : "\(failed) of \(passed + failed) checks failed"); return failed == 0 ? 0 : 1
     }
 }
 
 /// Draws every screen and state to pictures, so each can be looked at.
 @MainActor enum Snapshots {
+    static var reel: PadLayout {
+        var l = PadLayout(), shot = PadAction(.openApp, value: "/System/Applications/Utilities/Screenshot.app"); shot.symbol = "camera.viewfinder"
+        l.buttons = [PadAction(.openApp, value: "/Applications/Claude.app"), PadAction(.openApp, value: "/Applications/Antigravity IDE.app", name: "Antigravity"), PadAction(.recordScreen), PadAction(.recordVoice)] + [shot, PadAction(.playPause), PadAction(.mute)]
+        l.bottom = PadSlider(.arrows); l.bottom.name = "Video"; return l
+    }
     static func run(_ dir: String) {
+        do { let s = Store(folder: dir + "/reel"); var c = Config(); c.layout = Self.reel; c.glow = true; c.latch = true; c.map = .quick; c.welcomed = true; s.config = c; s.flush() }
         Kit.flat = true; try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         let home = NSTemporaryDirectory() + "macropad-snapshots-\(getpid())"; defer { try? FileManager.default.removeItem(atPath: home) }
         func make(_ edit: (inout Config) -> Void = { _ in }) -> (Store, Engine, AppModel) { try? FileManager.default.removeItem(atPath: home); let s = Store(folder: home); var c = Config(); c.welcomed = true; edit(&c); s.config = c; let r = Runner(); r.intercept = { _ in }; let e = Engine(store: s, runner: r, levels: FakeLevels()); let m = AppModel(store: s, engine: e); m.allowed = false; return (s, e, m) }
@@ -188,6 +212,29 @@ enum LiveCheck {
         var out = ""; func log(_ s: String) { out += s + "\n"; if let p = ProcessInfo.processInfo.environment["MACROPAD_LOG"] { try? out.write(toFile: p, atomically: true, encoding: .utf8) } }
         func after(_ t: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
         if CommandLine.arguments.contains("--entrance") { after(1) { d.engine.preview(); after(0.03) { log("entrance \(d.hud.window?.windowNumber ?? 0)") }; after(3) { NSApp.terminate(nil) } }; return }
+        // Records a small corner of the screen for three seconds, without sound, and makes a voice file without listening.
+        if CommandLine.arguments.contains("--recordcheck"), let home = ProcessInfo.processInfo.environment["MACROPAD_HOME"] {
+            let r = Recorder.shared; r.folder = URL(fileURLWithPath: home).appendingPathComponent("Recordings"); r.only = ["-R0,0,200,120"]; r.saved = { log("saved \($0.path)") }; r.failed = { log("failed \($1)") }
+            if let u = try? r.file("Voice", "m4a"), let v = try? AVAudioRecorder(url: u, settings: Recorder.speech) { log("voice file can be made: \(v.format.sampleRate) Hz"); v.deleteRecording() } else { log("voice FAILED") }
+            after(1) { log("start \(r.toggle(.recordScreen) == nil) on \(r.screenOn) label \(PadAction(.recordScreen).label)"); after(4) { log("stop \(r.toggle(.recordScreen) == nil) on \(r.screenOn)") }
+                after(8) { log("again \(r.toggle(.recordScreen) == nil)"); after(3) { log("quitting while it records"); NSApp.terminate(nil) } } }
+            return
+        }
+        // Leaves the pad open and untouched, to measure what that costs.
+        if CommandLine.arguments.contains("--glowquiet") { let h = d.engine.hud; h.layout = d.store.config.layout; h.sizes = d.store.config.sizes; after(1) { h.holding = true; h.state = .map }; after(16) { NSApp.terminate(nil) }; return }
+        // Plays every look of the glowing pad in its real window. Only the picture moves: no level is set and nothing runs.
+        if CommandLine.arguments.contains("--glowdemo") {
+            let pace = Double(ProcessInfo.processInfo.environment["GLOW_PACE"] ?? "1") ?? 1; func after(_ t: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + t * pace, execute: f) }
+            let h = d.engine.hud, l = d.store.config.layout; h.layout = l; h.sizes = d.store.config.sizes; h.levels = [.left: 0.8, .right: 0.4]; let w = h.pad.width, t = h.pad.height
+            after(1) { h.holding = true; h.state = .map; after(0.1) { log("window \(d.hud.window?.windowNumber ?? 0)") }; after(0.12) { log("opening") }; after(1) { log("map") } }
+            for i in 0...60 { after(2.4 + Double(i) / 40) { let v = 0.4 + Double(i) / 60 * 0.35; h.lit = .side(.right); h.finger = CGPoint(x: w - 7, y: 14 + Double(i) * 0.6); h.levels[.right] = v; h.state = .level(l.right, v, fine: false); if i == 45 { log("volume") } } }
+            for i in 0...30 { after(4.6 + Double(i) / 40) { let x = 10 + Double(i) * 2.6, b = min(l.buttons.count - 1, Int(x / (w / Double(l.buttons.count)))); h.lit = .button(b); h.finger = CGPoint(x: x, y: t - 7); h.state = .buttons(b, cancelling: false); if i == 30 { after(0.25) { log("button") } } } }
+            for i in 0...40 { after(6.2 + Double(i) / 40) { h.lit = .side(.bottom); h.finger = CGPoint(x: 35 + Double(i) * 1.3, y: 6); h.state = .steps(l.bottom, up: true, count: i / 6, fine: false); if i == 34 { log("video") } } }
+            let c = PadShape.circle.map { CGPoint(x: w / 2 + $0.x * 17, y: t * 0.45 + $0.y * 17) }
+            for i in 0...40 { after(8 + Double(i) / 40) { h.lit = .middle; h.trail = Array(c.prefix(i + 1)); h.finger = c[i]; h.state = .drawing; if i == 34 { log("draw") } } }
+            after(9.4) { h.lit = nil; h.finger = nil; h.holding = false; h.state = .level(l.right, 0.75, fine: false); after(0.6) { log("small") } }; after(10.6) { withAnimation(Motion.exit) { h.state = .hidden } }; after(11.4) { log("gone \(d.hud.window == nil) \(d.engine.hud.state) visible \(d.hud.window?.isVisible ?? false) frames \(NSApp.windows.filter(\.isVisible).map(\.frame))"); NSApp.terminate(nil) }
+            return
+        }
         // Quits in the same moment as a change. Only with settings of its own, never with someone's real ones.
         if CommandLine.arguments.contains("--quit") { if ProcessInfo.processInfo.environment["MACROPAD_HOME"] != nil { after(2) { d.store.config.speed = 1.25; NSApp.terminate(nil) } }; return }
         var ran: [String] = []; d.engine.runner.intercept = { ran.append($0) }
@@ -199,7 +246,8 @@ enum LiveCheck {
             guard let w = d.settings.window else { return log("no settings window") }
             log("settings \(w.windowNumber) \(w.frame) page \(d.model.page) key \(w.isKeyWindow)")
             // The practice pad: 468 by 295 points, centred in the page, under its heading.
-            let s = 3.6, left = 177 + (SettingsView.size.width - 177 - Pad.practice.width * s) / 2
+            let s: CGFloat = 3.6, side: CGFloat = SettingsView.side + 1, room: CGFloat = SettingsView.size.width - side
+            let left: CGFloat = side + (room - Pad.practice.width * s) / 2
             let top = 24.0 + 58 + 14
             func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: left + x * s, y: SettingsView.size.height - top - (Pad.practice.height - y) * s) }
             draw(w, (0...40).map { let a = Double($0) / 40 * 2 * .pi + .pi / 2; return at(65 + 20 * cos(a), 34 + 20 * sin(a)) })
@@ -216,7 +264,7 @@ enum LiveCheck {
                 draw(w, (0...6).map { at(124, 34 + Double($0) * 0.4 * (v > 0.5 ? -1 : 1)) })
                 after(0.5) { let n = Volume.level ?? 0; Volume.level = v; log(String(format: "real volume %.3f to %.3f, put back to %.3f", v, n, Volume.level ?? 0)) }
             }
-            after(6.2) { for (i, p) in Page.allCases.enumerated() { after(Double(i) * 0.35) { let y = 10.0 + Double(i) * 32 + 15 + (p == .check ? 15 : 0); click(w, CGPoint(x: 80, y: SettingsView.size.height - y)); after(0.25) { log("click on \(p.title): opens \(d.model.page.title)") } } } }
+            after(6.2) { for (i, p) in Page.allCases.enumerated() { after(Double(i) * 0.35) { let y = Double(SettingsView.head) + 2 + Double(i) * 32 + 15 + (p == .check ? 15 : 0); click(w, CGPoint(x: 80, y: SettingsView.size.height - y)); after(0.25) { log("click on \(p.title): opens \(d.model.page.title)") } } } }
             let c = CheckRun(model: d.model); after(8.7) { c.start(.volume) }; after(9.3) { c.start(.brightness) }; after(11.4) { log("check page, volume: \(c.mark(.volume)), brightness: \(c.mark(.brightness))") }
             after(9.2) {
                 d.model.page = .practice; let base = KeyWatcher.Look(flags: 0, keys: 1, modifiers: 1, clicks: 1, mouse: .zero); var down = base; down.flags = 0x10

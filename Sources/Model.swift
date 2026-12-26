@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-let appName = "Macropad", privacyPolicy = "https://irfanabdulhameed.vercel.app/macropad/privacy/"
+let appName = "LucidPad"
 
 // MARK: - Keys
 
@@ -70,6 +70,7 @@ enum HoldKey: String, Codable, CaseIterable, Identifiable {
 enum ActionKind: String, Codable, CaseIterable, Identifiable {
     case playPause, nextTrack, previousTrack, mute
     case missionControl, appWindows, showDesktop, lockScreen, lastApp
+    case recordScreen, recordVoice
     case openApp, openLink, runShortcut
     case keys, typeText
     case none
@@ -78,6 +79,7 @@ enum ActionKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .playPause: return "Play or pause"; case .nextTrack: return "Next track"; case .previousTrack: return "Previous track"; case .mute: return "Mute"
         case .missionControl: return "Mission Control"; case .appWindows: return "This app's windows"; case .showDesktop: return "Show desktop"; case .lockScreen: return "Lock screen"; case .lastApp: return "Last app"
+        case .recordScreen: return "Record the screen"; case .recordVoice: return "Record your voice"
         case .openApp: return "Open an app or file…"; case .openLink: return "Open a link…"; case .runShortcut: return "Run a Shortcut…"
         case .keys: return "Press a keyboard shortcut…"; case .typeText: return "Type some text…"; case .none: return "Nothing"
         }
@@ -86,22 +88,27 @@ enum ActionKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .playPause: return "playpause.fill"; case .nextTrack: return "forward.fill"; case .previousTrack: return "backward.fill"; case .mute: return "speaker.slash.fill"
         case .missionControl: return "rectangle.3.group"; case .appWindows: return "macwindow.on.rectangle"; case .showDesktop: return "menubar.dock.rectangle"; case .lockScreen: return "lock.fill"; case .lastApp: return "arrow.left.arrow.right"
+        case .recordScreen: return "record.circle"; case .recordVoice: return "mic.fill"
         case .openApp: return "app"; case .openLink: return "link"; case .runShortcut: return "square.stack.3d.up"; case .keys: return "keyboard"; case .typeText: return "character.cursor.ibeam"; case .none: return "circle.dashed"
         }
     }
+    /// These need the pointer next, or a clean screen, so a pad that stays open makes way for them.
+    var leaves: Bool { [.openApp, .openLink, .lastApp, .missionControl, .appWindows, .showDesktop, .lockScreen, .recordScreen, .keys, .typeText].contains(self) }
     /// Pressing keys for someone is what macOS guards. Everything else works from the first minute.
     var needsPermission: Bool { self == .keys || self == .typeText }
-    static let groups: [(String, [ActionKind])] = [("Music", [.playPause, .previousTrack, .nextTrack, .mute]), ("Mac", [.missionControl, .appWindows, .showDesktop, .lastApp, .lockScreen]), ("Open", [.openApp, .openLink, .runShortcut])]
+    static let groups: [(String, [ActionKind])] = [("Music", [.playPause, .previousTrack, .nextTrack, .mute]), ("Mac", [.missionControl, .appWindows, .showDesktop, .lastApp, .lockScreen]), ("Record", [.recordScreen, .recordVoice]), ("Open", [.openApp, .openLink, .runShortcut])]
 }
 
 struct PadAction: Codable, Equatable, Identifiable {
     var id = UUID(), kind: ActionKind, name = "", symbol = "", value = "", combo: KeyCombo?
     init(_ k: ActionKind, value: String = "", name: String = "") { kind = k; self.value = value; self.name = name }
     init(_ name: String, _ symbol: String, _ key: String, _ mods: String = "⌘") { kind = .keys; self.name = name; self.symbol = symbol; combo = KeyCombo(key, mods) }
-    var icon: String { symbol.isEmpty ? kind.symbol : symbol }
+    var icon: String { Recorder.shared.isOn(kind) ? "stop.circle.fill" : symbol.isEmpty ? kind.symbol : symbol }
     var label: String {
+        if Recorder.shared.isOn(kind) { return "Stop" }
         if !name.isEmpty { return name }
         switch kind {
+        case .recordScreen: return "Screen"; case .recordVoice: return "Voice"
         case .playPause: return "Play/Pause"; case .nextTrack: return "Next"; case .previousTrack: return "Previous"; case .appWindows: return "App windows"
         case .openApp: return value.isEmpty ? "Open an app" : (FileManager.default.displayName(atPath: value) as NSString).deletingPathExtension
         case .openLink: return URL(string: value.contains("://") ? value : "https://" + value)?.host ?? "Open a link"; case .runShortcut: return value.isEmpty ? "Run a Shortcut" : value
@@ -204,12 +211,19 @@ enum MapDelay: Double, Codable, CaseIterable, Identifiable { case quick = 0.25, 
 
 struct Config: Codable, Equatable {
     var on = true, key = HoldKey.rightCommand, layout = PadLayout(), sizes = PadSizes(), apps: [AppLayout] = [], shapes = PadShape.starters
-    var oneHand = true, speed = 1.0, tick = TickStrength.light, place = HUDPlace.bottom, size = HUDSize.regular, map = MapDelay.normal, strictness = 0.5, menuIcon = true, welcomed = false
+    var oneHand = true, speed = 1.0, tick = TickStrength.light, place = HUDPlace.bottom, size = HUDSize.regular, map = MapDelay.normal, strictness = 0.5, menuIcon = true, welcomed = false, glow = false, latch = false
     init() {}
+    /// What someone new starts with: the glowing pad, one tap to open it, and buttons that need no permission until they are used.
+    static var fresh: Config {
+        var c = Config(); c.glow = true; c.latch = true; c.map = .quick
+        let claude = "/Applications/Claude.app", shot = "/System/Applications/Utilities/Screenshot.app"; var s = PadAction(.openApp, value: shot); s.symbol = "camera.viewfinder"
+        c.layout.buttons = (FileManager.default.fileExists(atPath: claude) ? [PadAction(.openApp, value: claude)] : []) + [PadAction(.recordScreen), PadAction(.recordVoice), s, PadAction(.playPause), PadAction(.mute)]
+        return c
+    }
     init(from d: Decoder) throws {
         self.init(); let c = try d.container(keyedBy: CodingKeys.self)
         on = c.read(.on, on, d); key = c.read(.key, key, d); layout = c.read(.layout, layout, d); sizes = c.read(.sizes, sizes, d); apps = c.list(.apps, apps, d); shapes = c.list(.shapes, shapes, d); oneHand = c.read(.oneHand, oneHand, d); speed = c.read(.speed, speed, d)
-        tick = c.read(.tick, tick, d); place = c.read(.place, place, d); size = c.read(.size, size, d); map = c.read(.map, map, d); strictness = c.read(.strictness, strictness, d); menuIcon = c.read(.menuIcon, menuIcon, d); welcomed = c.read(.welcomed, welcomed, d)
+        tick = c.read(.tick, tick, d); place = c.read(.place, place, d); size = c.read(.size, size, d); map = c.read(.map, map, d); strictness = c.read(.strictness, strictness, d); menuIcon = c.read(.menuIcon, menuIcon, d); welcomed = c.read(.welcomed, welcomed, d); glow = c.read(.glow, glow, d); latch = c.read(.latch, latch, d)
         tidy()
     }
     static let speeds = 0.5...2.0, mostButtons = 8
@@ -254,6 +268,7 @@ final class Store: ObservableObject {
     @Published private(set) var problem: String?
     var changed: () -> Void = {}
     let url: URL
+    private(set) var isNew = false        // no settings yet: the first start on this Mac
     private var loadNote: String?, waiting: DispatchWorkItem?
     /// Used on the writer's queue: the file on disk has no copy yet and must not be replaced, and the last try to save failed.
     private var precious = false, unsaved = false
@@ -263,6 +278,7 @@ final class Store: ObservableObject {
         url = base.appendingPathComponent("settings.json"); config = Config()
         guard let d = try? Data(contentsOf: url) else {
             if FileManager.default.fileExists(atPath: url.path) { precious = true; loadNote = "Your saved settings couldn't be opened, so \(appName) started fresh. The old file is kept."; problem = loadNote }
+            else { isNew = true }
             return
         }
         let j = JSONDecoder(), lost = Losses(); j.userInfo[Losses.key] = lost

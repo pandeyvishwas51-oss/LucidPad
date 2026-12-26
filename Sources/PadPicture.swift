@@ -32,7 +32,7 @@ struct PadPicture: View {
                     .frame(width: r.width * scale, height: r.height * scale)
                     .offset(x: r.minX * scale, y: (size.height - r.maxY) * scale)
             }
-            if trail.count > 1 { Path { $0.addLines(trail.map(place)) }.stroke(Color.accentColor, style: StrokeStyle(lineWidth: tiny ? 1.5 : 4, lineCap: .round, lineJoin: .round)).allowsHitTesting(false) }
+            if trail.count > 1 { Path { $0.addLines(trail.map(place)) }.stroke(Color.brand, style: StrokeStyle(lineWidth: tiny ? 1.5 : 4, lineCap: .round, lineJoin: .round)).allowsHitTesting(false) }
             ForEach(fingers.indices, id: \.self) { i in FingerDot(at: place(fingers[i]), scale: scale) }
         }
         .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
@@ -44,15 +44,15 @@ struct PadPicture: View {
     @ViewBuilder private func part(_ z: Zone, _ s: CGSize) -> some View {
         let on = lit == z, gap = tiny ? 0.75 : 1.5, shape = RoundedRectangle(cornerRadius: tiny ? 2 : 6, style: .continuous)
         ZStack {
-            shape.fill(on ? Color.accentColor : Color.primary.opacity(z == .middle ? 0.035 : hover == z ? 0.14 : 0.08))
+            shape.fill(on ? Color.brand : Color.primary.opacity(z == .middle ? 0.035 : hover == z ? 0.14 : 0.08))
             if case .side(let side) = z, let v = levels[side], !on {
                 GeometryReader { r in
                     let horizontal = side == .bottom
-                    shape.fill(Color.accentColor.opacity(0.28)).mask(alignment: horizontal ? .leading : .bottom) { Rectangle().frame(width: horizontal ? r.size.width * v : nil, height: horizontal ? nil : r.size.height * v) }
+                    shape.fill(Color.brand.opacity(0.28)).mask(alignment: horizontal ? .leading : .bottom) { Rectangle().frame(width: horizontal ? r.size.width * v : nil, height: horizontal ? nil : r.size.height * v) }
                 }
             }
             if !tiny { label(z, s).foregroundStyle(on ? Color.white : Color.primary).padding(2) }
-            if selected == z { shape.strokeBorder(Color.accentColor, lineWidth: 2) }
+            if selected == z { shape.strokeBorder(Color.brand, lineWidth: 2) }
         }.padding(gap)
     }
     @ViewBuilder private func label(_ z: Zone, _ s: CGSize) -> some View {
@@ -89,7 +89,7 @@ struct PadPicture: View {
 
 struct FingerDot: View {
     var at: CGPoint, scale: Double
-    var body: some View { Circle().fill(Color.accentColor.opacity(0.35)).overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2)).frame(width: 9 * scale, height: 9 * scale).offset(x: at.x - 4.5 * scale, y: at.y - 4.5 * scale).allowsHitTesting(false) }
+    var body: some View { Circle().fill(Color.brand.opacity(0.35)).overlay(Circle().strokeBorder(Color.brand, lineWidth: 2)).frame(width: 9 * scale, height: 9 * scale).offset(x: at.x - 4.5 * scale, y: at.y - 4.5 * scale).allowsHitTesting(false) }
 }
 /// Fingers on the real trackpad, over a picture of it. They move all the time, and nothing under them has to be drawn again for it.
 struct LiveDots: View {
@@ -110,13 +110,13 @@ struct KeyPicture: View {
             row([Cap(key: .leftShift, text: "shift", width: 62), Cap(key: nil, text: "", width: 214), Cap(key: .rightShift, text: "shift", width: 62)])
             row([Cap(key: .fn, text: "fn", width: 26), Cap(key: .leftControl, text: "⌃", width: 26), Cap(key: .leftOption, text: "⌥", width: 26), Cap(key: .leftCommand, text: "⌘", width: 34), Cap(key: nil, text: "", width: 126), Cap(key: .rightCommand, text: "⌘", width: 34), Cap(key: .rightOption, text: "⌥", width: 26), Cap(key: nil, text: "", width: 16)])
             RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.primary.opacity(0.22)).frame(width: 150, height: 62).padding(.top, 8)
-                .overlay(alignment: .trailing) { RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.accentColor.opacity(0.45)).frame(width: 14, height: 48).padding(.trailing, 5).padding(.top, 8) }
+                .overlay(alignment: .trailing) { RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.brand.opacity(0.45)).frame(width: 14, height: 48).padding(.trailing, 5).padding(.top, 8) }
         }.accessibilityElement().accessibilityLabel("Keyboard with the \(key.title) key marked, above the trackpad")
     }
     private func row(_ caps: [Cap]) -> some View {
         HStack(spacing: 3) { ForEach(caps.indices, id: \.self) { i in
             let c = caps[i], on = c.key == key && c.key != nil
-            RoundedRectangle(cornerRadius: 5, style: .continuous).fill(on ? Color.accentColor.opacity(down ? 1 : 0.85) : Color.primary.opacity(c.text.isEmpty ? 0.04 : 0.09)).frame(width: c.width, height: 24)
+            RoundedRectangle(cornerRadius: 5, style: .continuous).fill(on ? Color.brand.opacity(down ? 1 : 0.85) : Color.primary.opacity(c.text.isEmpty ? 0.04 : 0.09)).frame(width: c.width, height: 24)
                 .overlay(Text(c.text).font(.system(size: 10, weight: on ? .semibold : .regular)).foregroundStyle(on ? Color.white : Color.secondary))
                 .scaleEffect(on && down ? 0.94 : 1).animation(Motion.reduced ? nil : Motion.state, value: down)
         } }

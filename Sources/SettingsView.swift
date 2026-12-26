@@ -4,25 +4,26 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel; @ObservedObject var store: Store
-    static let size = NSSize(width: 800, height: 660)
+    static let size = NSSize(width: 848, height: 680), side: CGFloat = 212, head: CGFloat = 92
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 10) { Orb(size: 22); Text(appName).font(.system(size: 15, weight: .semibold)) }.padding(.leading, 9).frame(height: Self.head - 10, alignment: .bottomLeading).padding(.bottom, 14).frame(height: Self.head - 10, alignment: .bottom)
                 ForEach(Page.allCases) { p in
                     if p == .check { Divider().padding(.vertical, 6).padding(.horizontal, 8) }
-                    Button { withAnimation(Motion.reduced ? nil : Motion.state) { model.page = p } } label: { HStack(spacing: 8) { Image(systemName: p.symbol).frame(width: 18).foregroundStyle(model.page == p ? Color.white : Color.accentColor); Text(p.title); Spacer(minLength: 0) }.font(.system(size: 13)).foregroundStyle(model.page == p ? Color.white : Color.primary).padding(.horizontal, 8).frame(height: 30).background(model.page == p ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous)) }
+                    Button { withAnimation(Motion.reduced ? nil : Motion.state) { model.page = p } } label: { HStack(spacing: 8) { Image(systemName: p.symbol).frame(width: 18); Text(p.title); Spacer(minLength: 0) }.font(.system(size: 13)).foregroundStyle(model.page == p ? Color.primary : Color.secondary).padding(.horizontal, 8).frame(height: 30).background(model.page == p ? Color.white.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous)) }
                         .buttonStyle(RowButtonStyle(radius: 7)).accessibilityAddTraits(model.page == p ? .isSelected : [])
                 }
                 Spacer()
                 HStack(alignment: .firstTextBaseline, spacing: 6) { Circle().fill(!store.config.on ? Color.secondary : model.connected ? Color.green : Color.secondary).frame(width: 7, height: 7); Text(!store.config.on ? "Paused" : model.connected ? "Trackpad connected" : "No trackpad connected").font(.system(size: 11.5)).foregroundStyle(.secondary) }.padding(8)
-            }.padding(10).frame(width: 176).frame(maxHeight: .infinity).background(Color.primary.opacity(0.035))
-            Divider()
+            }.padding(10).frame(width: Self.side).frame(maxHeight: .infinity).background { if Kit.flat { Color(red: 0.106, green: 0.106, blue: 0.118) } else { Sheer() } }
+            Color.black.opacity(0.35).frame(width: 1)
             VStack(spacing: 0) {
                 if let p = store.problem { HStack { Note(symbol: "exclamationmark.triangle.fill", text: p, warning: true); Spacer() }.padding(.horizontal, 24).padding(.vertical, 10).background(Color.orange.opacity(0.1)) }
-                ScrollView { page.padding(24).frame(maxWidth: .infinity, alignment: .topLeading) }.id(model.page).transition(.opacity)
-            }
+                ScrollView { page.padding(24).padding(.top, 14).frame(maxWidth: .infinity, alignment: .topLeading) }.id(model.page).transition(.opacity)
+            }.background(Color.ink)
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.size.width, height: Self.size.height).ignoresSafeArea().tint(.brand).environment(\.colorScheme, .dark)
         .sheet(isPresented: $model.asking) { PermissionSteps(model: model) }
     }
     @ViewBuilder private var page: some View {
@@ -66,7 +67,7 @@ struct ShapesPage: View {
             VStack(alignment: .leading, spacing: 9) {
                 Text(v.match.map { "That's \(Words.a($0.name))" } ?? (v.second != nil ? "Too close to call" : "Not sure")).font(.system(size: 14, weight: .semibold))
                 ForEach(store.config.shapes.filter(\.enabled).map { ($0, Recognizer.closeness(Recognizer.distance(tried, to: $0))) }.sorted { $0.1 > $1.1 }.prefix(4), id: \.0.id) { s, c in
-                    VStack(alignment: .leading, spacing: 3) { HStack { Text(s.name).lineLimit(1); Spacer(); Text("\(Int(c * 100))%").monospacedDigit().foregroundStyle(.secondary) }.font(.system(size: 11.5)); GeometryReader { g in Capsule().fill(Color.primary.opacity(0.1)).overlay(alignment: .leading) { Capsule().fill(v.match == s ? Color.accentColor : Color.secondary).frame(width: g.size.width * c) } }.frame(height: 5) }
+                    VStack(alignment: .leading, spacing: 3) { HStack { Text(s.name).lineLimit(1); Spacer(); Text("\(Int(c * 100))%").monospacedDigit().foregroundStyle(.secondary) }.font(.system(size: 11.5)); GeometryReader { g in Capsule().fill(Color.primary.opacity(0.1)).overlay(alignment: .leading) { Capsule().fill(v.match == s ? Color.brand : Color.secondary).frame(width: g.size.width * c) } }.frame(height: 5) }
                 }
                 if v.match == nil, let n = v.nearest { Button("This is \(Words.a(n.name))") { learn(n) }.buttonStyle(SmallButtonStyle(prominent: true)).padding(.top, 2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
@@ -81,12 +82,12 @@ struct ShapesPage: View {
         return VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Button { withAnimation(Motion.state) { open = isOpen ? nil : s.id } } label: {
-                    HStack(spacing: 12) { ShapeThumb(points: s.samples.first ?? []).frame(width: 28, height: 26).foregroundStyle(s.enabled ? Color.accentColor : Color.secondary); VStack(alignment: .leading, spacing: 1) { Text(s.name).font(.system(size: 13, weight: .medium)); Text(s.action.label).font(.system(size: 11.5)).foregroundStyle(.secondary) }; Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).rotationEffect(.degrees(isOpen ? 90 : 0)) }.padding(.horizontal, 12).padding(.vertical, 9)
+                    HStack(spacing: 12) { ShapeThumb(points: s.samples.first ?? []).frame(width: 28, height: 26).foregroundStyle(s.enabled ? Color.brand : Color.secondary); VStack(alignment: .leading, spacing: 1) { Text(s.name).font(.system(size: 13, weight: .medium)); Text(s.action.label).font(.system(size: 11.5)).foregroundStyle(.secondary) }; Spacer(); Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).rotationEffect(.degrees(isOpen ? 90 : 0)) }.padding(.horizontal, 12).padding(.vertical, 9)
                 }.buttonStyle(RowButtonStyle(radius: 10)).accessibilityLabel("\(s.name), \(s.action.label)").accessibilityHint(isOpen ? "Closes the details" : "Opens the details")
                 Toggle(s.name, isOn: b.enabled).toggleStyle(.switch).controlSize(.small).labelsHidden().padding(.trailing, 12)
             }
             if isOpen { ShapeDetail(model: model, store: store, shape: b) { withAnimation(Motion.state) { open = nil; store.config.shapes.removeAll { $0.id == s.id } } }.padding(.horizontal, 12).padding(.bottom, 12).transition(.opacity) }
-        }.background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }.background(Color.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
@@ -123,12 +124,12 @@ struct Teach: View {
     init(model: AppModel, store: Store, samples: [[CGPoint]] = [], name: String = "", close: @escaping () -> Void) { self.model = model; self.store = store; _samples = State(initialValue: samples); _name = State(initialValue: name); self.close = close }
     var body: some View {
         Card {
-            HStack { Text(samples.count < 3 ? "Draw your shape three times" : "Name it and choose what it does").font(.system(size: 13, weight: .semibold)); Spacer(); ForEach(0..<3, id: \.self) { i in Circle().fill(i < samples.count ? Color.accentColor : Color.primary.opacity(0.15)).frame(width: 8, height: 8) }.accessibilityHidden(true) }.accessibilityElement(children: .combine).accessibilityValue("\(samples.count) of 3 drawn")
+            HStack { Text(samples.count < 3 ? "Draw your shape three times" : "Name it and choose what it does").font(.system(size: 13, weight: .semibold)); Spacer(); ForEach(0..<3, id: \.self) { i in Circle().fill(i < samples.count ? Color.brand : Color.primary.opacity(0.15)).frame(width: 8, height: 8) }.accessibilityHidden(true) }.accessibilityElement(children: .combine).accessibilityValue("\(samples.count) of 3 drawn")
             if samples.count < 3 {
                 DrawPad(model: model, ghost: samples.first ?? [], hint: samples.isEmpty ? "Draw it with the mouse, in one line" : "Once more", scale: 3, round: token) { add($0) }.frame(maxWidth: .infinity)
                 if odd { Note(symbol: "exclamationmark.triangle", text: "That one looked quite different from the first, so it wasn't kept. Try again, or start over.", warning: true) }
             } else {
-                HStack(spacing: 6) { ForEach(samples.indices, id: \.self) { ShapeThumb(points: samples[$0]).foregroundStyle(Color.accentColor).padding(6).frame(width: 62, height: 54).background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous)) } }
+                HStack(spacing: 6) { ForEach(samples.indices, id: \.self) { ShapeThumb(points: samples[$0]).foregroundStyle(Color.brand).padding(6).frame(width: 62, height: 54).background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous)) } }
                 HStack { Text("Name").font(.system(size: 12)).foregroundStyle(.secondary); TextField("Name", text: $name, prompt: Text("Spiral")).textFieldStyle(.roundedBorder).frame(width: 180) }
                 ActionEditor(action: $action, model: model)
                 if let twin { Note(symbol: "exclamationmark.triangle", text: "This looks a lot like your \(twin.name). The two may get mixed up.", warning: true) }
@@ -184,7 +185,7 @@ struct AppsPage: View {
                 }.padding(.horizontal, 12).padding(.vertical, 8)
             }.buttonStyle(RowButtonStyle(radius: 10)).accessibilityLabel("\(a.name). \(a.off ? "Pad off" : "Own layout")")
             Toggle("Use the pad in \(a.name)", isOn: Binding(get: { !(store.config.app(a.bundle)?.off ?? false) }, set: { on in if let i = store.config.apps.firstIndex(where: { $0.bundle == a.bundle }) { store.config.apps[i].off = !on } })).toggleStyle(.switch).controlSize(.small).labelsHidden().padding(.trailing, 12).help("Use the pad in this app")
-        }.background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }.background(Color.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
     private func edit(_ a: AppLayout) -> some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -235,6 +236,8 @@ struct FeelPage: View {
                     GridRow { Text("Size"); Picker("Size", selection: $store.config.size) { ForEach(HUDSize.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented).labelsHidden().fixedSize() }.disabled(store.config.place == .off)
                     GridRow { Text("Show the map while holding"); Picker("Map", selection: $store.config.map) { ForEach(MapDelay.allCases) { Text($0.title).tag($0) } }.labelsHidden().fixedSize() }.disabled(store.config.place == .off)
                 }
+                SwitchRow("Glowing trackpad under the notch", $store.config.glow)
+                SwitchRow("Tap the key once to open, tap again to close", $store.config.latch)
                 Button("Show me") { model.engine.preview() }.buttonStyle(SmallButtonStyle()).disabled(store.config.place == .off)
             }.font(.system(size: 12.5))
         }
@@ -265,12 +268,11 @@ struct GeneralPage: View {
             }
             Card {
                 Text("Privacy").font(.system(size: 13, weight: .semibold))
-                Text("Touches and drawings stay on this Mac. While you use your Mac, \(appName) can tell that a key was pressed, never which one. The only keys it saves are the shortcuts you record yourself. It has no account and never goes online.").font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Button("Read the privacy policy") { Kit.openURL(privacyPolicy) }.buttonStyle(SmallButtonStyle()).help("Opens in your browser")
+                Text("Touches and drawings stay on this Mac. While you use your Mac, \(appName) can tell that a key was pressed, never which one. The only keys it saves are the shortcuts you record yourself. Recordings start only when you tap them, and are saved in Movies, in the Recordings folder. It has no account and never goes online.").font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Card {
                 Text("Open-source thanks").font(.system(size: 13, weight: .semibold))
-                Text("Touch reading, holding the pointer and shape matching build on HoldPad, © 2026 Razgas. Monitor brightness follows m1ddc, © waydabber. Both use the MIT licence.").font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text("Touch reading, holding the pointer and shape matching build on HoldPad, © 2026 Razgas. \(appName) is a changed version of Macropad, © 2026 Irfan Abdul Hameed. Monitor brightness follows m1ddc, © waydabber. All use the MIT licence.").font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if let u = Bundle.main.url(forResource: "Licences", withExtension: "txt") { Button("Read the licences") { NSWorkspace.shared.open(u) }.buttonStyle(SmallButtonStyle()) }
             }
             HStack { Button("Show the first steps again") { model.firstSteps() }.buttonStyle(SmallButtonStyle()); Spacer(); ConfirmButton("Reset everything", confirm: "Erase my layouts and shapes") { var c = Config(); c.welcomed = true; withAnimation(Motion.state) { store.config = c } } }

@@ -24,6 +24,10 @@ final class HUDModel: ObservableObject {
     @Published var sizes = PadSizes()
     @Published var pad = Pad.practice
     @Published var levels: [Side: Double] = [:]
+    @Published var lit: Zone?              // the part in use, for the glowing pad
+    @Published var holding = false
+    /// Not published: only the light follows it, and that reads it with every frame. Publishing would draw all the labels again too.
+    var finger: CGPoint?        // millimetres
     @Published var locked = false
     @Published var key = HoldKey.rightCommand
 }
@@ -71,7 +75,7 @@ final class Engine: ObservableObject {
 
     private struct Session {
         var id: Int, origin: Origin, zone: Zone, layout: PadLayout, geo: PadGeometry, finger: Int32, last: CGPoint, start: CGPoint, path: [CGPoint]
-        var level: Double?, pending = 0.0, blocked = false, carry = 0.0, fine = false, count = 0, up: Bool?, engaged = false, chosen = 0, away = false, atEnd = false, teaching = false
+        var level: Double?, pending = 0.0, blocked = false, carry = 0.0, fine = false, count = 0, up: Bool?, engaged = false, chosen = 0, away = false, atEnd = false, teaching = false, scroll = false
     }
     /// A slide that ended before the monitor had answered. It is carried out when the answer comes, unless that takes too long.
     private var owed: (id: Int, slider: PadSlider, change: Double, until: Date)?
@@ -96,7 +100,7 @@ final class Engine: ObservableObject {
     func look(_ l: KeyWatcher.Look, _ now: Date) {
         // A finger that lands looks for itself, so an older look may still be on its way.
         if let b = before, now < b.at { return }
-        defer { before = (l, now); syncGate() }
+        defer { before = (l, now); syncGate(); let up = latched || (held && !spoiled); if hud.holding != up { hud.holding = up } }
         guard c.on else { if held || locked { letGo() }; return }
         let alone = c.key.isAlone(l.flags)
         // Reset the count after our own shortcuts, or they would look like the person typing.
@@ -107,10 +111,11 @@ final class Engine: ObservableObject {
             // A letter that arrives in the same look belongs to a shortcut that was typed quickly, not to the pad.
             if let b = before, l.keys != b.look.keys, now.timeIntervalSince(b.at) < 0.1, now.timeIntervalSince(ownPress) >= 0.2 { spoil() } else if useful() { levels.warm() }
         } else if held && !alone {
-            let quick = downAt.map { now.timeIntervalSince($0) < 0.3 } ?? false, clean = quick && !spoiled && !typed && !clicked && !wasTouched && HoldKey.nothing(l.flags)
+            let quick = downAt.map { now.timeIntervalSince($0) < (c.latch ? 1 : 0.3) } ?? false, clean = quick && !spoiled && !typed && !clicked && !wasTouched && HoldKey.nothing(l.flags)
             held = false; closeMap()
             if s?.origin == .pad, !locked { cancel() }
             if locked { if clean { unlock() } }
+            else if clean, c.latch, useful() { lock(now) }
             else if clean, c.oneHand, useful() { if let t = tapAt, now.timeIntervalSince(t) < 0.45 { tapAt = nil; lock(now) } else { tapAt = now } } else { tapAt = nil }
             base = l
         } else if held {
@@ -125,11 +130,13 @@ final class Engine: ObservableObject {
     private func spoil() { spoiled = true; closeMap(); if s?.origin == .pad { cancel() }; if locked { unlock() } }
     /// Whether a touch that starts now belongs to the pad.
     var listening: Bool { c.on && (locked || (held && !spoiled)) }
-    private func lock(_ now: Date) { locked = true; hud.locked = true; lockEnd = now.addingTimeInterval(8); show(.locked) }
-    func unlock() { locked = false; hud.locked = false; lockEnd = nil; if s?.origin == .pad { cancel() } else { clear() } }
+    private func lock(_ now: Date) { locked = true; hud.locked = true; if c.latch { lockEnd = nil; hud.holding = true; openMap(.pad) } else { lockEnd = now.addingTimeInterval(8); show(.locked) } }
+    /// Opened with one tap, and open until the next.
+    private var latched: Bool { locked && c.latch }
+    func unlock() { if latched { hud.holding = false }; locked = false; hud.locked = false; lockEnd = nil; if s?.origin == .pad { cancel() } else { clear() } }
     /// Nobody looks at the keyboard any more, so nothing may stay as it was: not the held key, not the map, not the lock.
     func rest() { letGo(); spoiled = false; tapAt = nil; base = nil; before = nil; syncGate() }
-    private func letGo() { held = false; closeMap(); if locked { unlock() }; if s != nil { cancel() } }
+    private func letGo() { held = false; if hud.holding { hud.holding = false }; closeMap(); if locked { unlock() }; if s != nil { cancel() } }
 
     func openMap(_ o: Origin) {
         guard let l = layout(o) else { return }
@@ -148,16 +155,16 @@ final class Engine: ObservableObject {
         lastFrame = clock()
         switch e { case .began(let f, let size): begin(f, size, origin); case .moved(let f): move(f); case .ended: end(); case .cancelled: cancel() }
     }
-    private func begin(_ f: Finger, _ size: CGSize, _ origin: Origin) {
+    private func begin(_ f: Finger, _ size: CGSize, _ origin: Origin, scroll: Side? = nil) {
         if s != nil { cancel() }
         guard f.at.x.isFinite, f.at.y.isFinite, size.width > 0, size.height > 0, origin == .practice || (listening && present()), let l = layout(origin) else { return }
-        let teaching = teach != nil && teachable(), g = PadGeometry(l, c.sizes, size: size), z: Zone = teaching ? .middle : g.zone(at: f.at)
+        let teaching = teach != nil && teachable(), g = PadGeometry(l, c.sizes, size: size), z: Zone = teaching ? .middle : scroll.map { .side($0) } ?? g.zone(at: f.at)
         wasTouched = true; mapUp = false; lastOrigin = origin; hide?.cancel(); serial += 1
         if z == .middle, !teaching, !l.draw { clear(); return }
-        var n = Session(id: serial, origin: origin, zone: z, layout: l, geo: g, finger: f.id, last: f.at, start: f.at, path: [f.at]); n.teaching = teaching
+        var n = Session(id: serial, origin: origin, zone: z, layout: l, geo: g, finger: f.id, last: f.at, start: f.at, path: [f.at]); n.teaching = teaching; n.scroll = scroll != nil
         hud.layout = l; hud.sizes = c.sizes; hud.pad = size; hud.trail = []
         if origin == .pad { pointer?.hold(shield: z != .middle) }
-        s = n; watch()
+        s = n; watch(); if c.glow { hud.lit = z; hud.finger = f.at }
         switch z {
         case .side(let side):
             let k = l[side]
@@ -190,32 +197,50 @@ final class Engine: ObservableObject {
 
     private func move(_ fingers: [Finger]) {
         guard var n = s else { return }
-        // A second finger means a macOS gesture.
-        guard fingers.count == 1, let f = fingers.first(where: { $0.id == n.finger }), f.at.x.isFinite, f.at.y.isFinite else { return cancel() }
+        if c.glow, !n.teaching {
+            // One of two scrolling fingers has lifted: the slide is done.
+            if !fingers.contains(where: { $0.id == n.finger }), n.zone != .middle, fingers.count == 1 { return end() }
+            if n.zone == .middle, let f = fingers.first(where: { $0.id == n.finger }), fingers.count <= 2, let side = target(n, f, two: fingers.count == 2) { return begin(f, n.geo.size, n.origin, scroll: side) }
+        }
+        var most = 1; if c.glow, !n.teaching { if case .side = n.zone { most = 2 } else if n.zone == .middle, !n.engaged { most = 2 } }
+        // A second finger means a macOS gesture, except where it scrolls an edge.
+        guard fingers.count <= most, let f = fingers.first(where: { $0.id == n.finger }), f.at.x.isFinite, f.at.y.isFinite else { return cancel() }
         let was = n.last; n.last = f.at; if n.zone == .middle { n.path.append(f.at) }
         if n.origin == .pad { pointer?.pin() }
+        if c.glow { hud.finger = f.at }
         switch n.zone {
         case .side(let side):
-            let r = n.geo.rect(n.zone), away = side == .left ? f.at.x - r.maxX : side == .right ? r.minX - f.at.x : f.at.y - r.maxY, v = Self.speed(away)
+            let r = n.geo.rect(n.zone), away = side == .left ? f.at.x - r.maxX : side == .right ? r.minX - f.at.x : f.at.y - r.maxY, v = n.scroll ? 1 : Self.speed(away)
             n.fine = v < 0.7; s = n
             let d = (side == .bottom ? f.at.x - was.x : f.at.y - was.y) * v * c.speed, k = n.layout[side]
             if n.blocked { return }
             if k.kind.isLevel { change(d / (side == .bottom ? r.width : r.height) * 1.25) } else { steps(k, d) }
         case .button:
             let r = n.geo.rect(.button(0)), i = min(n.layout.buttons.count - 1, max(0, Int(f.at.x / r.width))), away = f.at.y < r.minY - 8
-            if i != n.chosen || away != n.away { if !away { tick(false) }; n.chosen = i; n.away = away; show(.buttons(i, cancelling: away)) }
+            if i != n.chosen || away != n.away { if !away { tick(false) }; n.chosen = i; n.away = away; if c.glow { hud.lit = away ? nil : .button(i) }; show(.buttons(i, cancelling: away)) }
             s = n
         case .middle:
+            if fingers.count == 2 { s = n; return }      // about to scroll
             if !n.engaged, hypot(f.at.x - n.start.x, f.at.y - n.start.y) > 3 { n.engaged = true; hud.trail = n.path; show(.drawing) } else if n.engaged { hud.trail.append(f.at) }
             s = n
         }
+    }
+    /// Where a touch in the middle is really going: two fingers scroll the edge on their side, and one finger that slides into an edge uses it.
+    private func target(_ n: Session, _ f: Finger, two: Bool) -> Side? {
+        if two {
+            let x = f.at.x - n.start.x, y = f.at.y - n.start.y; guard hypot(x, y) > 1.5 else { return nil }
+            let side: Side = abs(x) > abs(y) ? .bottom : f.at.x > n.geo.size.width / 2 ? .right : .left; return n.layout[side].kind == .none ? nil : side
+        }
+        // Not once a shape has clearly begun to bend: that is a drawing which happens to be large.
+        guard case .side(let side) = n.geo.zone(at: f.at), side != .bottom, let first = n.path.first, hypot(f.at.x - first.x, f.at.y - first.y) > Recognizer.length(n.path + [f.at]) * 0.9 else { return nil }
+        return side
     }
     private func change(_ d: Double) {
         guard var n = s, case .side(let side) = n.zone else { return }
         let k = n.layout[side]
         guard let old = n.level else { n.pending += d; s = n; return }
         let new = min(1, max(0, old + d)), end = new == 0 || new == 1
-        n.level = new
+        n.level = new; if c.glow { hud.levels[side] = new }
         if new != old { levels.set(k.kind, new); if end && !n.atEnd { tick(true) } else if Int(new * 16) != Int(old * 16) { tick(false) } }
         n.atEnd = end; s = n; show(.level(k, new, fine: n.fine)); if new != old { happened(.slid(k.kind, new)) }
     }
@@ -250,7 +275,7 @@ final class Engine: ObservableObject {
     }
     private func perform(_ a: PadAction, _ origin: Origin, shape: PadShape? = nil) {
         switch runner.run(a, practice: origin == .practice) {
-        case nil: tick(true); show(shape.map { .matched($0) } ?? .done(a.label, a.icon)); happened(.ran(a)); announce(a.label); hideSoon(shape == nil ? 0.8 : 1.3)
+        case nil: if latched, origin == .pad, a.kind.leaves { unlock() }; tick(true); show(Recorder.shared.says(a.kind).map { .done($0, a.kind.symbol) } ?? shape.map { .matched($0) } ?? .done(a.label, a.icon)); happened(.ran(a)); announce(a.label); hideSoon(shape == nil ? 0.8 : 1.3)
         case .permission: show(.permission(a.label)); happened(.needsPermission); announce("\(a.label) needs one more step in System Settings"); hideSoon(4)
         case .reason(let why): announce("\(a.label). \(why)"); show(.unavailable(a.label, a.icon, why)); hideSoon(2)
         }
@@ -258,7 +283,7 @@ final class Engine: ObservableObject {
     /// The practice pad has gone away with the mouse button still down, so no lift will come.
     func cancelPractice() { if s?.origin == .practice { cancel() } }
     func cancel() { guard s != nil else { return }; finish(); clear() }
-    private func finish() { watchdog?.invalidate(); watchdog = nil; s = nil; serial += 1; pointer?.release(); if locked { lockEnd = clock().addingTimeInterval(8) } }
+    private func finish() { watchdog?.invalidate(); watchdog = nil; s = nil; serial += 1; if hud.lit != nil { hud.lit = nil }; if hud.finger != nil { hud.finger = nil }; pointer?.release(); if locked, !c.latch { lockEnd = clock().addingTimeInterval(8) } }
 
     /// "This is a Tick": keeps the line that wasn't recognised as another sample.
     func teachLast(_ shape: PadShape) {
@@ -269,15 +294,19 @@ final class Engine: ObservableObject {
     // MARK: The indicator
 
     private func show(_ st: HUDState) { hide?.cancel(); if hud.key != c.key { hud.key = c.key }; if hud.state != st { let kind = hud.state.kind != st.kind; if kind { withAnimation(hud.state == .hidden ? Motion.enter : Motion.state) { hud.state = st } } else { hud.state = st } } }
-    private func clear() { hide?.cancel(); let st: HUDState = locked ? .locked : .hidden; if hud.state != st { withAnimation(Motion.exit) { hud.state = st } } }
+    /// The glowing pad comes back after every slide or press, for as long as the key is held.
+    private var glowing: Bool { c.glow && (latched || (held && !spoiled && !locked && c.map != .never)) && useful() && layout(.pad) != nil }
+    private func clear() { hide?.cancel(); if s == nil { if hud.lit != nil { hud.lit = nil }; if hud.finger != nil { hud.finger = nil } }; if glowing { mapUp = true }; let st: HUDState = glowing ? .map : locked ? .locked : .hidden; if hud.state != st { withAnimation(Motion.exit) { hud.state = st } } }
     private func hideSoon(_ t: TimeInterval) { hide?.cancel(); let w = DispatchWorkItem { [weak self] in self?.clear() }; hide = w; later(t, w) }
+    /// Something that was started earlier has gone wrong.
+    func tell(_ name: String, _ symbol: String, _ why: String) { guard s == nil else { return }; show(.unavailable(name, symbol, why)); hideSoon(5) }
     /// The pointer is over a button in the indicator, so don't take it away.
     func keepShowing() { hide?.cancel() }
     /// It has left. If the pad is already in use again, what shows now isn't that card any more.
     func dismissSoon() { if s == nil { hideSoon(1) } }
     func dismiss() { clear() }
     /// Shows a sample of the indicator where the person has put it.
-    func preview() { guard s == nil else { return }; hud.layout = c.layout; hud.sizes = c.sizes; show(.level(PadSlider(.volume), levels.known(.volume) ?? 0.5, fine: false)); hideSoon(1.4) }
+    func preview() { guard s == nil else { return }; hud.layout = c.layout; hud.sizes = c.sizes; let v = levels.known(.volume) ?? 0.5; if c.glow { hud.lit = .side(.right); hud.levels = [.right: v, .left: levels.known(.brightness) ?? 0.7]; hud.finger = CGPoint(x: hud.pad.width - c.sizes.side / 2, y: hud.pad.height * 0.5) }; show(.level(PadSlider(.volume), v, fine: false)); hideSoon(1.4) }
 }
 extension HUDState {
     /// States of one kind update in place. A change of kind crossfades.

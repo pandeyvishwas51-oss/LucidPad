@@ -40,10 +40,12 @@ struct Surface: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if Kit.flat {
             content.background(Color(nsColor: .windowBackgroundColor), in: shape).overlay(shape.strokeBorder(Color.primary.opacity(0.12)))
-        } else if #available(macOS 26.0, *) {
-            content.glassEffect(.regular, in: shape)
         } else {
+            #if compiler(>=6.2)     // glass needs the macOS 26 SDK
+            if #available(macOS 26.0, *) { content.glassEffect(.regular, in: shape) } else { content.background(.regularMaterial, in: shape).overlay(shape.strokeBorder(Color.primary.opacity(0.12))) }
+            #else
             content.background(.regularMaterial, in: shape).overlay(shape.strokeBorder(Color.primary.opacity(0.12)))
+            #endif
         }
     }
 }
@@ -68,7 +70,7 @@ struct RowButtonStyle: ButtonStyle {
             c.label
                 .contentShape(Rectangle())
                 .background(Color.primary.opacity(!enabled ? 0 : c.isPressed ? 0.14 : hover ? 0.07 : 0), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.accentColor, lineWidth: focused ? 2 : 0))
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.brand, lineWidth: focused ? 2 : 0))
                 .opacity(enabled ? 1 : 0.45)
                 .animation(Motion.state, value: hover).animation(Motion.state, value: c.isPressed)
                 .onHover { hover = $0 }
@@ -87,14 +89,14 @@ struct SmallButtonStyle: ButtonStyle {
         @Environment(\.isFocused) private var focused
         var body: some View {
             let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-            let base: Color = danger ? .red : prominent ? .accentColor : .primary
+            let base: Color = danger ? .red : prominent ? .brand : .primary
             let solid = prominent || danger
             c.label
                 .font(.system(size: 11, weight: .medium)).lineLimit(1).fixedSize()
                 .padding(.horizontal, 9).frame(minWidth: 26, minHeight: 24)
                 .foregroundStyle(solid ? Color.white : Color.primary)
                 .background(base.opacity(solid ? (c.isPressed ? 0.75 : hover ? 0.88 : 1) : (c.isPressed ? 0.2 : hover ? 0.14 : 0.08)), in: shape)
-                .overlay(shape.inset(by: -2).strokeBorder(Color.accentColor.opacity(focused ? 0.7 : 0), lineWidth: 2))
+                .overlay(shape.inset(by: -2).strokeBorder(Color.brand.opacity(focused ? 0.7 : 0), lineWidth: 2))
                 .contentShape(Rectangle()).opacity(enabled ? 1 : 0.4)
                 .animation(Motion.state, value: hover).animation(Motion.state, value: c.isPressed)
                 .onHover { hover = $0 }
@@ -150,8 +152,8 @@ final class WindowHost: NSObject, NSWindowDelegate {
     var onClose: () -> Void = {}
     func show<V: View>(title: String, size: NSSize, resizable: Bool = false, @ViewBuilder _ content: () -> V) {
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: resizable ? [.titled, .closable, .miniaturizable, .resizable] : [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-            w.title = title; w.isReleasedWhenClosed = false; w.delegate = self
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: resizable ? [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView] : [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
+            w.title = title; w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true; w.titlebarSeparatorStyle = .none; w.appearance = NSAppearance(named: .darkAqua); w.isReleasedWhenClosed = false; w.delegate = self
             w.contentView = NSHostingView(rootView: AnyView(content()))
             w.setContentSize(size); w.center()
             window = w

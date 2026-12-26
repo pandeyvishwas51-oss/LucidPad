@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LucidPad: turn your Mac trackpad into a control pad (free)</title>
+<meta name="description" content="Free, open-source Mac app. Tap right ⌘ and your MacBook trackpad controls volume, brightness, recording and apps, with a glowing pad under the notch.">
+<link rel="canonical" href="https://pandeyvishwas51-oss.github.io/LucidPad/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:site_name" content="LucidPad">
+<meta property="og:title" content="LucidPad: your Mac trackpad, now a glowing control pad">
+<meta property="og:description" content="Tap right ⌘. Slide for volume and brightness, tap to record or open apps, draw a circle for Mission Control. Free and open source.">
+<meta property="og:url" content="https://pandeyvishwas51-oss.github.io/LucidPad/">
+<meta property="og:image" content="https://pandeyvishwas51-oss.github.io/LucidPad/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="LucidPad glowing under a MacBook notch with the volume slider lit">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.png"><link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" as="image" href="img/pad.webp" fetchpriority="high">
+<meta name="theme-color" content="#0b0d14">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"SoftwareApplication","@id":"https://pandeyvishwas51-oss.github.io/LucidPad/#app","name":"LucidPad","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 15 or later, Apple silicon","softwareVersion":"1.1.0","datePublished":"2026-12-26","isAccessibleForFree":true,"license":"https://opensource.org/license/mit","url":"https://pandeyvishwas51-oss.github.io/LucidPad/","downloadUrl":"https://github.com/pandeyvishwas51-oss/LucidPad/releases/latest/download/LucidPad.dmg","image":"https://pandeyvishwas51-oss.github.io/LucidPad/img/og.png","screenshot":"https://pandeyvishwas51-oss.github.io/LucidPad/img/trackpad-volume-slider-mac.webp","description":"LucidPad is a free, open-source Mac app that turns the MacBook trackpad into a control pad for volume, brightness, recording and apps, shown as a glowing pad under the notch.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Vishwas Pandey","url":"https://pandeyvishwas51-oss.github.io/"},"isBasedOn":"https://github.com/irfanabdulhameed/Macropad","sameAs":["https://github.com/pandeyvishwas51-oss/LucidPad"]},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"How do I change the volume from my Mac trackpad?","acceptedAnswer":{"@type":"Answer","text":"With LucidPad, tap the right Command key once, then slide one finger along the right edge of the trackpad. Tap the key again to close the pad."}},
+{"@type":"Question","name":"Is LucidPad free?","acceptedAnswer":{"@type":"Answer","text":"Yes. LucidPad is free and open source under the MIT license. It has no account, ads or paid version."}},
+{"@type":"Question","name":"Does the MacBook trackpad itself light up?","acceptedAnswer":{"@type":"Answer","text":"No. The glow is on the screen, under the notch. A trackpad has no lights."}},
+{"@type":"Question","name":"Why does macOS block LucidPad the first time?","acceptedAnswer":{"@type":"Answer","text":"LucidPad isn't notarized by Apple. Open it once, then go to System Settings, Privacy & Security, and click Open Anyway. You can also build it yourself from the source."}},
+{"@type":"Question","name":"Which Macs does LucidPad work on?","acceptedAnswer":{"@type":"Answer","text":"Macs with Apple silicon and macOS 15 or later. It has been used on one MacBook with a notch so far. On a screen without a notch, the pad hangs from the top edge."}},
+{"@type":"Question","name":"Is LucidPad a BetterTouchTool alternative?","acceptedAnswer":{"@type":"Answer","text":"Only for quick trackpad controls. BetterTouchTool does far more. LucidPad is one ready-made pad that you can see on screen while you use it."}}]}]}
+</script>
+<style>
+:root{--ink:#0b0d14;--rise:#141824;--line:#262c3d;--text:#eef1f8;--soft:#a7b0c4;--go:#5aa9ff;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--text);font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--go)}img{max-width:100%;height:auto;display:block}
+.w{width:min(1080px,100% - 40px);margin-inline:auto}
+/* The pad hangs from the top of the page, as it hangs from the notch. */
+.hero{text-align:center;background:linear-gradient(#0b0d14,#1a2140 62%,#0b0d14)}
+.hang{position:relative;width:min(700px,100%);margin:0 auto;aspect-ratio:1112/718;animation:drop .9s cubic-bezier(.2,.9,.25,1) both;transform-origin:50% 0}
+.hang img{position:absolute;inset:0;width:100%}.hang img+img{animation:swap 7s ease-in-out infinite}
+@keyframes drop{from{transform:scale(.45,.05);opacity:0}}@keyframes swap{0%,42%{opacity:0}52%,92%{opacity:1}100%{opacity:0}}
+h1{font-size:clamp(34px,5.6vw,62px);line-height:1.06;letter-spacing:-.03em;margin:4px auto 16px;max-width:15ch;text-wrap:balance}
+h2{font-size:clamp(26px,3.6vw,38px);line-height:1.15;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}h3{font-size:18px;margin:0 0 4px}
+.lead{font-size:clamp(17px,2vw,20px);color:var(--soft);max-width:54ch;margin:0 auto 26px}
+.go{display:inline-block;background:var(--text);color:#0b0d14;font-weight:650;text-decoration:none;padding:13px 24px;border-radius:12px}.go:hover{background:#fff}
+.alt{margin-left:18px}.small{font-size:14px;color:var(--soft)}a:focus-visible,summary:focus-visible{outline:2px solid var(--go);outline-offset:4px;border-radius:6px}
+section{padding:76px 0 0}.hero+section{padding-top:64px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;margin-top:44px}.row:nth-of-type(even) figure{order:2}
+figure{margin:0;border:1px solid var(--line);border-radius:18px;overflow:hidden}.row p,.p{color:var(--soft);margin:0;max-width:58ch}
+ol{padding-left:22px;max-width:62ch}li{margin:8px 0;color:var(--soft)}li b{color:var(--text)}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}td{color:var(--soft)}td:first-child{color:var(--text)}
+details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--soft);margin:8px 0 0;max-width:66ch}
+pre{background:var(--rise);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font:14px/1.6 ui-monospace,Menlo,monospace}
+footer{margin-top:84px;border-top:1px solid var(--line);padding:28px 0 48px;color:var(--soft);font-size:14px}
+@media(max-width:760px){.row{grid-template-columns:1fr;gap:20px}.row:nth-of-type(even) figure{order:0}.alt{display:block;margin:16px 0 0}section{padding-top:60px}}
+@media(prefers-reduced-motion:reduce){.hang,.hang img+img{animation:none}.hang img+img{opacity:0}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><div class="hang"><img src="img/pad.webp" width="1112" height="718" alt="LucidPad open under the MacBook notch, with a glowing edge, a brightness slider, a volume slider and a row of buttons"><img src="img/pad-volume.webp" width="1112" height="718" alt=""></div>
+<div class="w"><h1>Your trackpad is now a control pad</h1>
+<p class="lead">LucidPad is a free Mac app. Tap right ⌘ and a glowing pad drops out of the notch. Slide for volume, tap to record, draw to jump around.</p>
+<p><a class="go" href="https://github.com/pandeyvishwas51-oss/LucidPad/releases/latest/download/LucidPad.dmg">Download for Mac</a><a class="alt" href="https://github.com/pandeyvishwas51-oss/LucidPad">See the code on GitHub</a></p>
+<p class="small">macOS 15 or later, Apple silicon. Free, open source, never goes online.</p></div></header>
+
+<section class="w" id="use"><h2>One tap opens it. One tap closes it.</h2><p class="p">You don't hold a key while you slide. The pad on screen shows where your finger is, so you never guess.</p>
+<div class="row"><figure><img loading="lazy" src="img/trackpad-volume-slider-mac.webp" width="1112" height="700" alt="Sliding the right edge of the Mac trackpad raises the volume, shown as a lit bar and the number 67"></figure><div><h3>Slide the edges</h3><p>The right edge is volume and the left edge is brightness. Or put two fingers on either half and slide, without aiming.</p></div></div>
+<div class="row"><figure><img loading="lazy" src="img/trackpad-buttons-mac.webp" width="1112" height="700" alt="Tapping the top row of the Mac trackpad: the Screenshot button lights up"></figure><div><h3>Tap the top row</h3><p>Record your screen or your voice, take a screenshot, play or pause, mute, or open an app. Choose your own buttons in the settings.</p></div></div>
+<div class="row"><figure><img loading="lazy" src="img/draw-circle-mission-control-mac.webp" width="1112" height="700" alt="Drawing a circle on the Mac trackpad leaves a line of light and opens Mission Control"></figure><div><h3>Draw a shape</h3><p>A circle opens Mission Control. Teach it your own shapes by drawing them a few times, and give each one a job.</p></div></div></section>
+
+<section class="w" id="install"><h2>Install LucidPad</h2><ol><li><b>Download</b> LucidPad.dmg and drag LucidPad onto Applications.</li><li><b>Open it once.</b> It isn't notarized by Apple, so macOS stops it. Click Done.</li><li>Go to <b>System Settings › Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. You do this once.</li></ol>
+<p class="p">Prefer to check the code first? Build it yourself:</p><pre>git clone https://github.com/pandeyvishwas51-oss/LucidPad.git
+cd LucidPad &amp;&amp; ./build.sh &amp;&amp; open LucidPad.app</pre></section>
+
+<section class="w" id="permissions"><h2>What it asks permission for</h2><table><thead><tr><th scope="col">When you use</th><th scope="col">macOS asks for</th></tr></thead><tbody><tr><td>Volume, brightness, music, Mission Control, opening apps</td><td>Nothing</td></tr><tr><td>The Screen button</td><td>Screen Recording and the microphone</td></tr><tr><td>The Voice button</td><td>The microphone</td></tr><tr><td>Buttons that press keys or type, and sliders that scroll or zoom</td><td>Accessibility</td></tr></tbody></table></section>
+
+<section class="w" id="questions"><h2>Questions</h2>
+<details open><summary>How do I change the volume from my Mac trackpad?</summary><p>With LucidPad, tap the right Command key once, then slide one finger along the right edge of the trackpad. Tap the key again to close the pad.</p></details>
+<details><summary>Is LucidPad free?</summary><p>Yes. LucidPad is free and open source under the MIT license. It has no account, ads or paid version.</p></details>
+<details><summary>Does the MacBook trackpad itself light up?</summary><p>No. The glow is on the screen, under the notch. A trackpad has no lights.</p></details>
+<details><summary>Why does macOS block LucidPad the first time?</summary><p>LucidPad isn't notarized by Apple. Open it once, then go to System Settings, Privacy &amp; Security, and click Open Anyway. You can also build it yourself from the source.</p></details>
+<details><summary>Which Macs does LucidPad work on?</summary><p>Macs with Apple silicon and macOS 15 or later. It has been used on one MacBook with a notch so far. On a screen without a notch, the pad hangs from the top edge.</p></details>
+<details><summary>Is LucidPad a BetterTouchTool alternative?</summary><p>Only for quick trackpad controls. BetterTouchTool does far more. LucidPad is one ready-made pad that you can see on screen while you use it.</p></details></section>
+</main>
+<footer><div class="w"><p>LucidPad is a changed version of <a href="https://github.com/irfanabdulhameed/Macropad">Macropad</a> by Irfan Abdul Hameed, which builds on HoldPad by Razgas. All are MIT licensed.</p><p>Made by <a href="https://pandeyvishwas51-oss.github.io/">Vishwas Pandey</a>. <a href="https://github.com/pandeyvishwas51-oss/LucidPad/blob/main/PRIVACY.md">Privacy</a>. <a href="https://github.com/pandeyvishwas51-oss/LucidPad/issues">Report a problem</a>.</p><p>Not connected to Apple, Anthropic, Google or Lucid Software. App names and icons in the pictures belong to their owners.</p></div></footer>
+</body></html>

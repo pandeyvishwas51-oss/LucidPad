@@ -8,26 +8,27 @@ struct WelcomeView: View {
     /// The tests replace it, so nobody has to press anything.
     var look: () -> KeyWatcher.Look = KeyWatcher.look
     private let poll = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
-    static let size = NSSize(width: 600, height: 560)
+    static let size = NSSize(width: 600, height: 600)
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 8) { Text(title).font(.system(size: 22, weight: .semibold)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader); Text(text).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }.padding(.top, 34).padding(.horizontal, 60).frame(height: 118, alignment: .top)
+            Orb(size: 34).padding(.top, 36)
+            VStack(spacing: 8) { Text(title).font(.system(size: 22, weight: .semibold)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader); Text(text).font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }.padding(.top, 14).padding(.horizontal, 60).frame(height: 98, alignment: .top)
             Group {
                 switch step {
                 case 0: VStack(spacing: 14) { KeyPicture(key: seen ?? store.config.key, down: seen != nil); Picker("Key", selection: $store.config.key) { ForEach(HoldKey.allCases) { k in Text(k.word.isEmpty ? k.title : "\(k.title)  \(k.word)").tag(k) } }.labelsHidden().frame(width: 180); Note(text: store.config.key.note ?? "Easy to hold while the other hand slides.") }.padding(.top, 10)
-                case 4: VStack(alignment: .leading, spacing: 14) { tick("Slide the edges for volume and brightness"); tick("Tap the top for music"); tick("Draw a shape for Mission Control and more"); tick("Double-tap \(store.config.key.title) to keep the pad on") }.padding(.top, 24)
+                case 4: VStack(alignment: .leading, spacing: 14) { tick("Slide the edges for volume and brightness"); tick("Tap the top to record, play or open an app"); tick("Draw a shape for Mission Control and more"); tick(store.config.latch ? "Tap \(store.config.key.title) once to open the pad, again to close it" : "Double-tap \(store.config.key.title) to keep the pad on") }.padding(.top, 24)
                 default: PracticePad(model: model, store: store, scale: 3.6, glow: step == 1 ? .side(.right) : step == 3 ? .middle : nil).padding(.top, 6)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             HStack(spacing: 7) { Image(systemName: done ? "checkmark.circle.fill" : "circle.dotted").foregroundStyle(done ? Color.green : Color.secondary); Text(done ? cheer : waiting).foregroundStyle(done ? Color.primary : Color.secondary) }.font(.system(size: 13, weight: .medium)).opacity(step == 4 ? 0 : 1).padding(.bottom, 16).accessibilityElement(children: .combine)
             HStack {
-                HStack(spacing: 6) { ForEach(0..<5, id: \.self) { i in Capsule().fill(i == step ? Color.accentColor : Color.primary.opacity(0.18)).frame(width: i == step ? 18 : 7, height: 7) } }.accessibilityElement().accessibilityLabel("Step \(step + 1) of 5")
+                HStack(spacing: 6) { ForEach(0..<5, id: \.self) { i in Capsule().fill(i == step ? Color.brand : Color.primary.opacity(0.18)).frame(width: i == step ? 18 : 7, height: 7) } }.accessibilityElement().accessibilityLabel("Step \(step + 1) of 5")
                 Spacer()
                 if step > 0 && step < 4 { Button("Back") { go(step - 1) } }
                 if step == 4 { Button("Open settings") { finish(); model.openSettings() }; Button("Start using \(appName)") { finish() }.keyboardShortcut(.defaultAction) } else { Button(done || step == 0 ? "Next" : "Skip") { go(step + 1) }.keyboardShortcut(.defaultAction) }
             }.padding(.horizontal, 24).padding(.vertical, 16).background(Color.primary.opacity(0.035))
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.size.width, height: Self.size.height).background(Color.ink).ignoresSafeArea().tint(.brand).environment(\.colorScheme, .dark)
         .background { if step == 0 { Color.clear.onReceive(poll) { _ in watchKey() } } }
         .background { WhenSomethingHappens(latest: model.latest) { react() } }
     }
@@ -45,7 +46,7 @@ struct WelcomeView: View {
     }
     private var waiting: String { ["Hold a key to pick it", "Waiting for a slide", "Hold \(key) and wait", "Waiting for a circle", ""][step] }
     private var cheer: String { ["\(key) it is", "That's your volume", "That's the map", "That's a circle", ""][step] }
-    private func tick(_ s: String) -> some View { HStack(spacing: 10) { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.accentColor); Text(s).font(.system(size: 14)) } }
+    private func tick(_ s: String) -> some View { HStack(spacing: 10) { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.brand); Text(s).font(.system(size: 14)) } }
     private func watchKey() {
         // Only while this window is being used. Behind another app, a held ⌘ is meant for that app.
         let l = look(), k = model.firstRunInFront() ? HoldKey.from(l.flags) : nil

@@ -1,8 +1,8 @@
 #!/bin/sh
-# Builds Macropad.app next to this script. Needs only the Command Line Tools.
+# Builds LucidPad.app next to this script. Needs only the Command Line Tools.
 set -e
 cd "$(dirname "$0")"
-NAME=Macropad; ICON=macropad; APP="$NAME.app"; T="${TMPDIR:-/tmp}/macrotoy-build-$NAME"; N="$T/$APP"
+NAME=LucidPad; ICON=lucidpad; APP="$NAME.app"; T="${TMPDIR:-/tmp}/macrotoy-build-$NAME"; N="$T/$APP"
 rm -rf "$T"; mkdir -p "$N/Contents/MacOS" "$N/Contents/Resources"
 if [ ! -f Resources/AppIcon.icns ]; then
   swiftc -module-cache-path "$T/cache" -target arm64-apple-macos15.0 Shared/icon.swift -o "$T/icon"; "$T/icon" "$ICON" "$T/AppIcon.iconset"; iconutil -c icns "$T/AppIcon.iconset" -o Resources/AppIcon.icns

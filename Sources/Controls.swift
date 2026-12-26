@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 struct Card<V: View>: View {
     var padding: CGFloat = 14
     @ViewBuilder var content: V
-    var body: some View { VStack(alignment: .leading, spacing: 10) { content }.padding(padding).frame(maxWidth: .infinity, alignment: .leading).background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
+    var body: some View { VStack(alignment: .leading, spacing: 10) { content }.padding(padding).frame(maxWidth: .infinity, alignment: .leading).background(Color.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.line)) }
 }
 struct PageHead: View {
     var title: String, text: String
@@ -131,7 +131,7 @@ struct PermissionSteps: View {
     private let poll = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) { Image(systemName: model.allowed ? "checkmark.circle.fill" : "lock.open").font(.system(size: 24)).foregroundStyle(model.allowed ? Color.green : Color.accentColor); Text(model.allowed ? "All set" : "Let \(appName) press keys").font(.system(size: 17, weight: .semibold)) }
+            HStack(spacing: 10) { Image(systemName: model.allowed ? "checkmark.circle.fill" : "lock.open").font(.system(size: 24)).foregroundStyle(model.allowed ? Color.green : Color.brand); Text(model.allowed ? "All set" : "Let \(appName) press keys").font(.system(size: 17, weight: .semibold)) }
             if model.allowed { Text("Shortcuts, scrolling and typing now work from the pad.").fixedSize(horizontal: false, vertical: true) }
             else {
                 Text("To press a shortcut for you, \(appName) needs a macOS permission called \(Permission.name). macOS words it strongly, because an app with it could control your Mac. \(appName) uses it only for what you put on the pad: shortcuts, scrolling and typing. It never goes online.").fixedSize(horizontal: false, vertical: true)
@@ -155,13 +155,13 @@ struct DrawPad: View {
     var body: some View {
         let size = model.padSize ?? Pad.practice, w = size.width * scale, h = size.height * scale
         ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(live ? 0.09 : 0.06)); RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(live ? Color.accentColor : Color.primary.opacity(0.14))
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(live ? 0.09 : 0.06)); RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(live ? Color.brand : Color.primary.opacity(0.14))
             if !ghost.isEmpty, !live {
                 if points.isEmpty { ShapeThumb(points: ghost, width: 9, start: false).foregroundStyle(Color.primary.opacity(0.1)).padding(30) }
                 else { Path { $0.addLines(Recognizer.fit(ghost, over: points).map { CGPoint(x: $0.x * scale, y: h - $0.y * scale) }) }.stroke(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round)) }
             }
             if points.isEmpty { Text(model.connected ? "Hold \(model.store.config.key.title) and draw on your trackpad, or draw here with the mouse" : hint).font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(width: w * 0.7).frame(maxHeight: .infinity, alignment: ghost.isEmpty ? .center : .bottom).padding(.bottom, ghost.isEmpty ? 0 : 10) }
-            Path { $0.addLines(points.map { CGPoint(x: $0.x * scale, y: h - $0.y * scale) }) }.stroke(Color.accentColor, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            Path { $0.addLines(points.map { CGPoint(x: $0.x * scale, y: h - $0.y * scale) }) }.stroke(Color.brand, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
         }
         .frame(width: w, height: h).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0).updating($touching) { _, t, _ in t = true }.onChanged { v in

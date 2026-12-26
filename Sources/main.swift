@@ -17,20 +17,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         // Two copies would fight over the pointer.
         if let id = Bundle.main.bundleIdentifier, let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current }), env["MACROPAD_HOME"] == nil { other.activate(); NSApp.terminate(nil); return }
-        NSApp.mainMenu = mainMenu(); _ = hud
+        if store.isNew { store.config = .fresh }
+        NSApp.mainMenu = mainMenu(); _ = hud; if store.config.glow { GlowLight.prepare() }
+        Recorder.shared.changed = { [weak self] in self?.syncItem() }; Recorder.shared.failed = { [weak self] k, why in self?.engine.tell(k.title, k.symbol, why) }
         engine.tick = { [weak self] firm in guard let self else { return }; self.touch.tick(self.store.config.tick, firm: firm) }
         engine.useful = { [weak self] in guard let self else { return false }; return self.touch.connected || self.model.windows > 0 }
         engine.present = { Desk.open }
         engine.announce = { s in NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: s, .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
         engine.teachable = { [weak self] in self?.settings.window?.isKeyWindow ?? false }; model.windowsChanged = { [weak self] in self?.syncWatcher() }
-        let gate = engine.gate; touch.awake = { gate.open() }; watcher.busy = { gate.busy }; engine.syncGate()
+        touch.pairs = store.config.glow; let gate = engine.gate; touch.awake = { gate.open() }; watcher.busy = { gate.busy }; engine.syncGate()
         touch.handler = { [weak self] e in guard let self else { return }; if case .began = e { self.engine.look(KeyWatcher.look(), Steady.now) }; self.engine.handle(e) }
         touch.watcher = { [weak self] f, _ in guard let self, self.touch.watching else { return }; let m = self.model, p = f.map(\.at); if m.fingers != p { m.fingers = p } }
         touch.changed = { [weak self] in guard let self else { return }; self.model.connected = self.touch.connected; if !self.model.fingers.isEmpty { self.model.fingers = [] }; self.model.padSize = self.touch.size; if let s = self.touch.size { self.engine.hud.pad = s } else { self.engine.hud.pad = Pad.practice }; self.engine.cancel(); self.syncWatcher() }
         watcher.tick = { [weak self] l, t in guard let self else { return }; self.engine.look(l, t); if self.model.windows > 0 { let h = self.store.config.key.isAlone(l.flags); if self.model.held != h { self.model.held = h } } }
         model.openSettings = { [weak self] in self?.showSettings(.practice) }; model.firstRunInFront = { [weak self] in self?.welcome.window?.isKeyWindow ?? false }; model.firstSteps = { [weak self] in self?.settings.close(); self?.showWelcome() }
         touch.start(); touch.watchConnections(); syncWatcher()
-        store.changed = { [weak self] in self?.engine.syncGate(); self?.syncItem(); self?.syncWatcher() }; syncItem(); watchSystem()
+        store.changed = { [weak self] in self?.touch.pairs = self?.store.config.glow == true; self?.engine.syncGate(); self?.syncItem(); self?.syncWatcher() }; syncItem(); watchSystem()
         if !store.config.welcomed { showWelcome() } else if !touch.connected, !openedAtLogin, env["MACROPAD_LIVE"] == nil { showSettings(.practice) }
         if CommandLine.arguments.contains("--livecheck") { LiveCheck.run(self) }
     }
@@ -39,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool { if !hasVisibleWindows { showSettings() }; return true }
     func applicationDidBecomeActive(_ n: Notification) { model.refresh(); store.retry() }
     func applicationShouldTerminate(_ s: NSApplication) -> NSApplication.TerminateReply { quitting = true; return .terminateNow }
-    func applicationWillTerminate(_ n: Notification) { store.flush(); engine.cancel(); CGAssociateMouseAndMouseCursorPosition(1) }
+    func applicationWillTerminate(_ n: Notification) { Recorder.shared.finish(); store.flush(); engine.cancel(); CGAssociateMouseAndMouseCursorPosition(1) }
 
     /// The keyboard is only looked at while that could lead to something: the Mac is awake, and there is a trackpad to use or a window that shows the key.
     /// The rest of the time nothing runs at all.
@@ -70,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if store.config.menuIcon, item == nil { let i = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength); i.button?.image = Self.icon(true); i.button?.setAccessibilityLabel(appName); let m = NSMenu(); m.delegate = self; i.menu = m; item = i }
         if !store.config.menuIcon, let i = item { NSStatusBar.system.removeStatusItem(i); item = nil }
         item?.button?.image = Self.icon(store.config.on)
+        if Recorder.shared.active { let i = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Recording")?.withSymbolConfiguration(.init(paletteColors: [.white, .systemRed])); i?.isTemplate = false; item?.button?.image = i }
     }
     /// A trackpad with its right edge lit. Outlined only while paused.
     static func icon(_ on: Bool) -> NSImage {
@@ -81,11 +84,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems(); let c = store.config
-        let s = NSMenuItem(title: !c.on ? "Paused" : touch.connected ? "Hold \(c.key.title) to use the pad" : "No trackpad connected", action: nil, keyEquivalent: ""); s.isEnabled = false; m.addItem(s); m.addItem(.separator())
+        let s = NSMenuItem(title: !c.on ? "Paused" : touch.connected ? c.latch ? "Tap \(c.key.title) to open or close the pad" : "Hold \(c.key.title) to use the pad" : "No trackpad connected", action: nil, keyEquivalent: ""); s.isEnabled = false; m.addItem(s); m.addItem(.separator())
         func add(_ t: String, _ a: Selector, _ k: String = "") { let i = NSMenuItem(title: t, action: a, keyEquivalent: k); i.target = self; m.addItem(i) }
+        if Recorder.shared.screenOn { add("Stop screen recording", #selector(stopScreen)) }; if Recorder.shared.voiceOn { add("Stop voice recording", #selector(stopVoice)) }; if Recorder.shared.active { m.addItem(.separator()) }
         add(c.on ? "Pause \(appName)" : "Turn \(appName) on", #selector(toggle)); add("Practice…", #selector(openPractice)); add("Settings…", #selector(openSettings), ","); m.addItem(.separator()); add("Quit \(appName)", #selector(quit), "q")
     }
     @objc private func toggle() { store.config.on.toggle(); if !store.config.on { engine.unlock(); engine.cancel() } }
+    @objc private func stopScreen() { if Recorder.shared.screenOn { _ = Recorder.shared.toggle(.recordScreen) } }
+    @objc private func stopVoice() { if Recorder.shared.voiceOn { _ = Recorder.shared.toggle(.recordVoice) } }
     @objc private func openPractice() { showSettings(.practice) }
     @objc private func openSettings() { showSettings(touch.connected && model.page == .practice ? .pad : nil) }
     @objc private func quit() { NSApp.terminate(nil) }

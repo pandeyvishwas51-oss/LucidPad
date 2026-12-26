@@ -78,7 +78,7 @@ private struct Grip: View {
     var vertical: Bool
     @State private var hover = false
     var body: some View {
-        ZStack { Color.clear.contentShape(Rectangle()); Capsule().fill(Color.accentColor).frame(width: vertical ? 3 : nil, height: vertical ? nil : 3).padding(vertical ? .vertical : .horizontal, 10).opacity(hover ? 1 : 0) }
+        ZStack { Color.clear.contentShape(Rectangle()); Capsule().fill(Color.brand).frame(width: vertical ? 3 : nil, height: vertical ? nil : 3).padding(vertical ? .vertical : .horizontal, 10).opacity(hover ? 1 : 0) }
             .pointerStyle(vertical ? .columnResize : .rowResize).onHover { h in withAnimation(Motion.state) { hover = h } }.accessibilityHidden(true)
     }
 }
