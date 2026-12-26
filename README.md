@@ -96,3 +96,8 @@ LucidPad isn't connected to Apple, Anthropic, Google or Lucid Software. App name
 ## License
 
 [MIT](LICENSE)
+
+## Guides
+
+- [How to control volume and brightness with your MacBook trackpad](https://pandeyvishwas51-oss.github.io/LucidPad/trackpad-volume-control/)
+- [Mac trackpad apps compared](https://pandeyvishwas51-oss.github.io/LucidPad/mac-trackpad-apps-compared/)

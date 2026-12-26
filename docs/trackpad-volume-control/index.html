@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to control volume with your MacBook trackpad (free)</title>
+<meta name="description" content="macOS has no built-in way to change volume from the trackpad. Here is how to add it for free, using the right edge for volume and the left for brightness.">
+<link rel="canonical" href="https://pandeyvishwas51-oss.github.io/LucidPad/trackpad-volume-control/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="article"><meta property="og:site_name" content="LucidPad">
+<meta property="og:title" content="How to control volume with your MacBook trackpad (free)"><meta property="og:description" content="macOS has no built-in way to change volume from the trackpad. Here is how to add it for free, using the right edge for volume and the left for brightness."><meta property="og:url" content="https://pandeyvishwas51-oss.github.io/LucidPad/trackpad-volume-control/">
+<meta property="og:image" content="https://pandeyvishwas51-oss.github.io/LucidPad/img/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/favicon.png"><meta name="theme-color" content="#0b0d14">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "How to control volume and brightness with your MacBook trackpad", "description": "macOS has no built-in way to change volume from the trackpad. Here is how to add it for free, using the right edge for volume and the left for brightness.", "datePublished": "2026-12-26", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Vishwas Pandey", "url": "https://pandeyvishwas51-oss.github.io/"}, "mainEntityOfPage": "https://pandeyvishwas51-oss.github.io/LucidPad/trackpad-volume-control/", "image": "https://pandeyvishwas51-oss.github.io/LucidPad/img/og.png", "about": {"@id": "https://pandeyvishwas51-oss.github.io/LucidPad/#app"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "LucidPad", "item": "https://pandeyvishwas51-oss.github.io/LucidPad/"}, {"@type": "ListItem", "position": 2, "name": "Trackpad volume control", "item": "https://pandeyvishwas51-oss.github.io/LucidPad/trackpad-volume-control/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can a MacBook trackpad control volume without an app?", "acceptedAnswer": {"@type": "Answer", "text": "No. macOS has no trackpad gesture for volume or brightness. You can use the keyboard keys, Control Center, or an app that adds it."}}, {"@type": "Question", "name": "Does LucidPad need Accessibility permission for volume?", "acceptedAnswer": {"@type": "Answer", "text": "No. Volume, brightness, music and Mission Control need no permission. macOS asks for Accessibility only for buttons that press keys or type, and for sliders that scroll or zoom."}}, {"@type": "Question", "name": "Does it change the brightness of an external monitor?", "acceptedAnswer": {"@type": "Answer", "text": "It can, if the monitor accepts brightness commands over its cable (DDC). Some monitors do not answer. This has had little testing so far, so please report what happens with yours."}}]}]}
+</script>
+<style>
+:root{--ink:#0b0d14;--rise:#141824;--line:#262c3d;--text:#eef1f8;--soft:#a7b0c4;--go:#5aa9ff;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--text);font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--go)}img{max-width:100%;height:auto;display:block}
+.w{width:min(1080px,100% - 40px);margin-inline:auto}
+/* The pad hangs from the top of the page, as it hangs from the notch. */
+.hero{text-align:center;background:linear-gradient(#0b0d14,#1a2140 62%,#0b0d14)}
+.hang{position:relative;width:min(700px,100%);margin:0 auto;aspect-ratio:1112/718;animation:drop .9s cubic-bezier(.2,.9,.25,1) both;transform-origin:50% 0}
+.hang img{position:absolute;inset:0;width:100%}.hang img+img{animation:swap 7s ease-in-out infinite}
+@keyframes drop{from{transform:scale(.45,.05);opacity:0}}@keyframes swap{0%,42%{opacity:0}52%,92%{opacity:1}100%{opacity:0}}
+h1{font-size:clamp(34px,5.6vw,62px);line-height:1.06;letter-spacing:-.03em;margin:4px auto 16px;max-width:15ch;text-wrap:balance}
+h2{font-size:clamp(26px,3.6vw,38px);line-height:1.15;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}h3{font-size:18px;margin:0 0 4px}
+.lead{font-size:clamp(17px,2vw,20px);color:var(--soft);max-width:54ch;margin:0 auto 26px}
+.go{display:inline-block;background:var(--text);color:#0b0d14;font-weight:650;text-decoration:none;padding:13px 24px;border-radius:12px}.go:hover{background:#fff}
+.alt{margin-left:18px}.small{font-size:14px;color:var(--soft)}a:focus-visible,summary:focus-visible{outline:2px solid var(--go);outline-offset:4px;border-radius:6px}
+section{padding:76px 0 0}.hero+section{padding-top:64px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;margin-top:44px}.row:nth-of-type(even) figure{order:2}
+figure{margin:0;border:1px solid var(--line);border-radius:18px;overflow:hidden}.row p,.p{color:var(--soft);margin:0;max-width:58ch}
+ol{padding-left:22px;max-width:62ch}li{margin:8px 0;color:var(--soft)}li b{color:var(--text)}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}td{color:var(--soft)}td:first-child{color:var(--text)}
+details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--soft);margin:8px 0 0;max-width:66ch}
+pre{background:var(--rise);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font:14px/1.6 ui-monospace,Menlo,monospace}
+footer{margin-top:84px;border-top:1px solid var(--line);padding:28px 0 48px;color:var(--soft);font-size:14px}
+@media(max-width:760px){.row{grid-template-columns:1fr;gap:20px}.row:nth-of-type(even) figure{order:0}.alt{display:block;margin:16px 0 0}section{padding-top:60px}}
+@media(prefers-reduced-motion:reduce){.hang,.hang img+img{animation:none}.hang img+img{opacity:0}html{scroll-behavior:auto}}
+</style>
+<style>h1{max-width:20ch;margin:0 0 16px}.top{padding:22px 0 0}.wide{overflow-x:auto}.wide table{min-width:760px}main section{padding-top:52px}</style>
+</head>
+<body>
+<div class="w top"><a href="../">LucidPad</a></div>
+<main class="w">
+<section><h1>How to control volume and brightness with your MacBook trackpad</h1><p class="lead" style="margin:0 0 20px">macOS has no setting that changes volume from the trackpad. You need a small app. With LucidPad, which is free, you tap the right ⌘ key once and slide a finger along the right edge for volume or the left edge for brightness.</p>
+<figure><img src="../img/trackpad-volume-slider-mac.webp" alt="LucidPad open under the MacBook notch while a finger slides the volume" loading="lazy"></figure>
+<h2 style="margin-top:48px">Set it up</h2>
+<ol><li><b>Download</b> LucidPad.dmg and drag LucidPad onto Applications.</li><li><b>Open it once.</b> macOS stops it, because it isn't notarized by Apple. Click Done.</li><li><b>Allow it.</b> Go to System Settings, Privacy &amp; Security, scroll down and click Open Anyway.</li><li><b>Tap right ⌘.</b> A pad drops down under the notch and shows where your finger is.</li><li><b>Slide.</b> Right edge for volume, left edge for brightness. Or slide two fingers on either half without aiming.</li><li><b>Tap right ⌘ again</b> to close it.</li></ol>
+<h2 style="margin-top:48px">Why tap a key first?</h2>
+<p class="p">Some edge apps listen all the time, so you can slide without pressing anything. LucidPad only listens while its pad is open. That costs one tap, and in return the edges do nothing while you scroll or type. If you want always-on edges, see the <a href="../mac-trackpad-apps-compared/">comparison of trackpad apps</a>.</p></section>
+<section><h2>Questions</h2><details><summary>Can a MacBook trackpad control volume without an app?</summary><p>No. macOS has no trackpad gesture for volume or brightness. You can use the keyboard keys, Control Center, or an app that adds it.</p></details><details><summary>Does LucidPad need Accessibility permission for volume?</summary><p>No. Volume, brightness, music and Mission Control need no permission. macOS asks for Accessibility only for buttons that press keys or type, and for sliders that scroll or zoom.</p></details><details><summary>Does it change the brightness of an external monitor?</summary><p>It can, if the monitor accepts brightness commands over its cable (DDC). Some monitors do not answer. This has had little testing so far, so please report what happens with yours.</p></details></section>
+<section><a class="go" href="https://github.com/pandeyvishwas51-oss/LucidPad/releases/latest/download/LucidPad.dmg">Download LucidPad for Mac</a><a class="alt" href="../">See how it works</a><p class="small">macOS 15 or later, Apple silicon. Free and open source. macOS blocks it the first time because it isn't notarized; the <a href="../">main page</a> shows how to allow it.</p></section>
+</main>
+<footer><div class="w"><p>MIT licensed. <a href="https://github.com/pandeyvishwas51-oss/LucidPad/blob/main/Resources/Licences.txt">Open-source notices</a>.</p><p>Made by <a href="https://pandeyvishwas51-oss.github.io/">Vishwas Pandey</a>. <a href="https://github.com/pandeyvishwas51-oss/LucidPad/blob/main/PRIVACY.md">Privacy</a>. <a href="https://github.com/pandeyvishwas51-oss/LucidPad/issues">Report a problem</a>.</p><p>Not connected to Apple, Anthropic, Google or Lucid Software. App names and icons in the pictures belong to their owners.</p></div></footer>
+</body>
+</html>

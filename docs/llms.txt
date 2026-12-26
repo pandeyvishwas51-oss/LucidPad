@@ -11,6 +11,8 @@
 ## Links
 
 - [Website](https://pandeyvishwas51-oss.github.io/LucidPad/)
+- [How to control volume with a MacBook trackpad](https://pandeyvishwas51-oss.github.io/LucidPad/trackpad-volume-control/)
+- [Mac trackpad apps compared](https://pandeyvishwas51-oss.github.io/LucidPad/mac-trackpad-apps-compared/)
 - [Source code](https://github.com/pandeyvishwas51-oss/LucidPad)
 - [Download](https://github.com/pandeyvishwas51-oss/LucidPad/releases/latest/download/LucidPad.dmg)
 - [Privacy](https://github.com/pandeyvishwas51-oss/LucidPad/blob/main/PRIVACY.md)
