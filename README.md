@@ -89,16 +89,7 @@ open LucidPad.app
 
 ## Credits
 
-LucidPad is a changed version of **[Macropad](https://github.com/irfanabdulhameed/Macropad)** by [Irfan Abdul Hameed](https://github.com/irfanabdulhameed). Macropad provides the foundation: the touch engine, the sliders, the shapes, the app layouts and the settings. If you want the original, hold-a-key version, use Macropad.
-
-What LucidPad adds:
-
-- the glowing glass pad that opens from the notch, drawn with Metal
-- one tap to open and close, and two-finger sliding
-- one-tap screen and voice recording
-- a dark look for the app's own windows
-
-Macropad builds on [HoldPad](https://github.com/Razgas/HoldPad) by Razgas and follows [m1ddc](https://github.com/waydabber/m1ddc) by waydabber. All of them are MIT, and their notices are in [Licences.txt](Resources/Licences.txt). LucidPad was built with [Claude Code](https://claude.com/claude-code).
+LucidPad includes open-source work under the MIT licence. The notices are in [Licences.txt](Resources/Licences.txt). It was built with [Claude Code](https://claude.com/claude-code).
 
 LucidPad isn't connected to Apple, Anthropic, Google or Lucid Software. App names and icons in the pictures belong to their owners.
 

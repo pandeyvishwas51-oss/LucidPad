@@ -7,7 +7,6 @@
 - Draw a circle for Mission Control. Users can teach it their own shapes.
 - It never goes online. It has no account and no analytics.
 - It isn't notarized by Apple and isn't on the App Store, because it reads finger positions through a private macOS framework.
-- It is a changed version of Macropad by Irfan Abdul Hameed.
 
 ## Links
 
