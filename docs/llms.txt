@@ -16,3 +16,4 @@
 - [Source code](https://github.com/pandeyvishwas51-oss/LucidPad)
 - [Download](https://github.com/pandeyvishwas51-oss/LucidPad/releases/latest/download/LucidPad.dmg)
 - [Privacy](https://github.com/pandeyvishwas51-oss/LucidPad/blob/main/PRIVACY.md)
+- [Made by Vishwas Pandey](https://pandeyvishwas51-oss.github.io/), [@vishwas.creates on Instagram](https://www.instagram.com/vishwas.creates/)
